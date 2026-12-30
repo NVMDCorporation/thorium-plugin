@@ -1,0 +1,75 @@
+name: Release
+# Manual only: Actions, Release, Run workflow. Builds and tests the DaVinci Resolve
+# installers for Linux and Windows and puts them on a release named after the version
+# in CMakeLists.txt. Add the others by hand: the Mac installer is built on a Mac with
+# tools/build.sh mac, because Mac time on GitHub costs the most, and the Premiere
+# installers cannot be built here, because Adobe does not allow its files on GitHub.
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: release
+jobs:
+  linux-windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm libarchive-tools zstd nsis g++-mingw-w64-x86-64-posix opencl-headers pocl-opencl-icd ocl-icd-libopencl1
+      - run: tools/build.sh rocky
+      - run: tools/build.sh windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-windows
+          path: build/out/*
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-tests
+          path: |
+            build/windows/*_tests.exe
+            build/windows/*.ofx.bundle
+          retention-days: 1
+  windows-test:
+    needs: linux-windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: got
+      - name: Install it and test the installed copy
+        shell: bash
+        run: |
+          setup=$(cygpath -w "$(ls "$PWD"/got/linux-windows/*-Windows-Setup.exe)")
+          powershell -Command "exit (Start-Process '$setup' -ArgumentList '/S' -Wait -PassThru).ExitCode"
+          plugin=$(ls "/c/Program Files/Common Files/OFX/Plugins"/*.ofx.bundle/Contents/Win64/*.ofx)
+          got/windows-tests/host_tests.exe "$(cygpath -w "$plugin")" depth
+          got/windows-tests/engine_tests.exe data/lenses.txt data/filters.txt
+  publish:
+    needs: [linux-windows, windows-test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: got
+      - run: |
+          version=$(sed -n 's/^project(.* VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          name=$(sed -n 's/^set(PRODUCT_NAME "\(.*\)")/\1/p' CMakeLists.txt)
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            gh release create "v$version" --target "$GITHUB_SHA" --prerelease --title "$name $version" \
+              --notes "Test installers. They are not signed, so Windows and macOS warn before opening them."
+          elif [ "$(gh api "repos/$GH_REPO/commits/v$version" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "Version $version is already released from other code. Raise it in CMakeLists.txt first." >&2
+            exit 1
+          fi
+          gh release upload "v$version" got/linux-windows/* --clobber

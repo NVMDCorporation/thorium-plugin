@@ -1,0 +1,46 @@
+# Filter library, for glass in front of the lens. One filter per line:
+#
+#   id | display name | group | kind | traits | reference
+#
+# Same rules as lenses.txt: append or edit, never rename an id. The build strips
+# the reference column. All traits are for a full strength "1" filter.
+#
+#   amount        share of the light that is scattered
+#   size spread   how far it scatters (0 fine detail .. 1 whole frame), and how evenly
+#   color         colour of the scattered light
+#   wash          light spread over the whole frame, lifting the blacks
+#   contrast      negative = flatter          desat   0..1 less colour
+#   lines gain length scol   star or streak lines through lamps (2 lines = 4 points)
+#   tint          colour of the glass
+#   grad          colour of the dark side of a graduated filter
+
+blackmist   | Black Mist         | Diffusion | diffusion | amount=0.22 size=0.4 spread=1.5 color=FFF0DC wash=0.012 contrast=-0.03 | Tiffen Black Pro-Mist
+whitemist   | White Mist         | Diffusion | diffusion | amount=0.32 size=0.45 spread=1.7 wash=0.045 contrast=-0.08 desat=0.06 | Tiffen Pro-Mist
+classicsoft | Portrait Soft      | Diffusion | diffusion | amount=0.38 size=0.16 spread=0.8 | Schneider Classic Soft
+glimmer     | Glimmer            | Diffusion | diffusion | amount=0.24 size=0.28 spread=1.2 contrast=-0.05 wash=0.012 desat=0.04 | Tiffen Glimmerglass
+warmmist    | Warm Mist          | Diffusion | diffusion | amount=0.26 size=0.42 spread=1.5 color=FFDCA8 tint=FFF3DC wash=0.02 contrast=-0.04 | Tiffen Warm Pro-Mist
+fog         | Fog                | Fog and Contrast | diffusion | amount=0.34 size=0.75 spread=1.8 wash=0.14 contrast=-0.14 desat=0.12 | Tiffen Fog
+doublefog   | Double Fog         | Fog and Contrast | diffusion | amount=0.26 size=0.7 spread=2.2 wash=0.2 contrast=-0.2 desat=0.15 | Tiffen Double Fog
+lowcon      | Low Contrast       | Fog and Contrast | diffusion | amount=0.08 size=0.85 spread=1.4 wash=0.08 contrast=-0.16 desat=0.05 | Tiffen Low Contrast
+netblack    | Black Net          | Nets | net | amount=0.26 size=0.22 spread=0.9 lines=2 gain=0.05 length=0.2 contrast=0.01 | Black silk stocking
+netwhite    | White Net          | Nets | net | amount=0.32 size=0.3 spread=1.2 lines=2 gain=0.05 length=0.2 wash=0.05 contrast=-0.07 | White silk stocking
+netskin     | Skin-Tone Net      | Nets | net | amount=0.3 size=0.27 spread=1.1 lines=2 gain=0.05 length=0.2 wash=0.025 color=FFDDC0 tint=FFF6EA contrast=-0.04 | Flesh stocking
+star4       | Star, 4 Points     | Stars and Streaks | star | lines=2 gain=0.9 length=0.45 amount=0.04 size=0.3 | 4 point star
+star6       | Star, 6 Points     | Stars and Streaks | star | lines=3 gain=0.8 length=0.45 amount=0.04 size=0.3 | 6 point star
+star8       | Star, 8 Points     | Stars and Streaks | star | lines=4 gain=0.7 length=0.4 amount=0.04 size=0.3 | 8 point star
+streakblue  | Blue Streak        | Stars and Streaks | streak | lines=1 gain=0.7 length=0.9 scol=3F78FF | Blue streak
+streakgold  | Gold Streak        | Stars and Streaks | streak | lines=1 gain=0.7 length=0.9 scol=FFB040 | Gold streak
+streakclear | Clear Streak       | Stars and Streaks | streak | lines=1 gain=0.6 length=0.9 | Clear streak
+warm81      | Warming, Light     | Color | color | tint=FFE8C4 | 81EF
+warm85      | Warming, Strong    | Color | color | tint=FFD9A6 | 85
+cool82      | Cooling, Light     | Color | color | tint=D2E4FF | 82C
+cool80      | Cooling, Strong    | Color | color | tint=B9D2FF | 80A
+coral       | Coral              | Color | color | tint=FFD0B4 | Coral
+tobacco     | Tobacco            | Color | color | tint=F0C080 desat=0.15 | Tobacco
+chocolate   | Chocolate          | Color | color | tint=E6C8A8 desat=0.3 | Chocolate
+sepia       | Sepia              | Color | color | tint=F0CC9A desat=0.6 | Sepia
+antique     | Antique            | Color | color | tint=F4E0B0 desat=0.35 contrast=-0.05 | Antique suede
+gradneutral | Neutral Grad       | Graduated | grad | grad=404040 | ND grad
+gradblue    | Blue Grad          | Graduated | grad | grad=5A82D0 | Blue grad
+gradsunset  | Sunset Grad        | Graduated | grad | grad=E87838 | Sunset grad
+gradtobacco | Tobacco Grad       | Graduated | grad | grad=A86E34 | Tobacco grad

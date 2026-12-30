@@ -1,0 +1,691 @@
+# Lens library. One lens per line, so adding a lens never needs a code change.
+#
+#   id | display name | group | family | traits that differ from the family | reference
+#
+# The display name is "Manufacturer > Lens". With a ~ in front, the manufacturer
+# is only a menu and not part of the full name.
+# A lens such as "Jupiter/85mm f2 (9)" puts lenses that each have their own
+# traits into one menu entry, with a focal length menu next to it.
+#
+# The mm lists follow the makers', rental houses' and cinelenswiki.com's lists. Not
+# found there: the 17.5 of kinetal, the 32, 40 and 75 of xtalexpress and all but the 40 of
+# nipponscope. They stay, because saved projects may use them.
+#
+# Maximum stops not checked against a catalogue: kinetal, baltar, standardspeed,
+# lomooks, ultravista, primoana, cinemascope, xtalexpress, autopanatar, toddao,
+# cineovision, nipponscope, technovision and mirrorscope. The Panavision, Hawk,
+# Chameleon and rehoused vintage numbers are from their makers' and rental lists.
+#
+# Only ever append ids or edit values: saved projects remember the id.
+# The display name is the real lens the look is matched to. The makers have
+# nothing to do with this plugin, and the plugin, its installers and the README say so.
+# The reference column is for our own research. The build strips it.
+# Values are starting points from published descriptions and sample footage, to
+# be replaced with measurements when the lens has been shot.
+#
+# How the blurred discs of the anamorphics and many cinema lenses are clipped and
+# rimmed follows ShareGrid's bokeh charts: https://www.sharegrid.com/learn/bokeh-chart
+#
+# Traits (at 100% strength, sizes in pixels at 1920 wide, measured at the corner)
+#   mm                   focal lengths of the set, such as 25,50*,85. The star marks the
+#                        one the traits describe; the others are scaled from it.
+#   stops                the marks on the aperture ring: f1.2,2-16 or T2.3-22. A range goes
+#                        on in whole stops, 1.5/1.5/1.3-22 gives each focal length of a
+#                        set its own first mark, none is a lens without an iris.
+#                        Hand adapters have the marks of the lens behind them.
+#   blades round shape   aperture: blade count, 0..1 curved blades, poly|star|bean.
+#                        Wide open the blades are out of the way and discs are round.
+#   squeeze              1, 1.33, 1.5 or 2 (oval blur)
+#   size                 background blur size relative to a normal fast lens
+#   rim                  -1 creamy .. 1 soap bubble        onion  rings in the blur
+#   disc                 the same, measured: light in eight rings of equal area, middle first
+#   rimc arc             brighter edges towards the corners, and how much more of that is on
+#                        the outer side of the discs (below 0: the inner)
+#   bubble               brighter edges in a small blur, times the radius of the discs
+#   swirl grow           discs that turn around the centre (below 0: point away from it), and that grow towards the edges
+#   turn lean            the same in measured lengths, for lenses with a curved field: how
+#                        much longer (or shorter, below 0) the blur of the background gets
+#                        around the centre and away from it
+#   cat catr             the front of the barrel clips the outer side of the discs:
+#                        how far it moves at the corner, and its size (1 = the iris)
+#   cut cutr             the same for its back and the inner side
+#   hole                 the small mirror in front of a mirror lens makes rings of the
+#                        discs: its width, 1 = the iris
+#   flat                 share cut off the top and the bottom, for boxy ovals
+#   loca                 magenta/green edges on blur
+#   field                blur from curved focus field      soft   soft corners
+#   coma astig           smeared highlights at the edges
+#   glow gsize           amount and width of the glow around lights
+#   veil vcol            stray light that lifts the blacks, and its colour
+#   ca                   colour fringing                   k1 k2 bow  distortion (+ = barrel)
+#   vig vigp             falloff and how suddenly it starts
+#   fall                 measured share of it left when closed 1, 2, 3 and 4 stops
+#   yellow green         colour of the glass, as shares of light: yellowed glass takes blue,
+#                        green takes red and blue; below 0 is bluer or more magenta
+#   coats                surfaces with one layer of coating, each a touch greener; several
+#                        layers count a quarter. Traced lenses count their own.
+#   edge                 extra colour of the corners, where a lens is known for one
+#   contrast             negative = flatter and paler, most of it gone one stop closed. Large areas
+#                        lose little of it: real old lenses keep 0.98 to 1 of the steepness of a
+#                        modern lens on a chart, so -0.02 is a lot and -0.07 the most
+#   breathe              zoom when focus moves
+#   streak slen scol     horizontal streaks: amount, length 0..1, colour
+#   ghosts ggain gcol    reflections across the frame      rainbow  colour-split ghosts
+#   halo hrad hcol       ring around light sources
+#
+# Three more kinds of line, further down:
+#   @measured id | traits | source      numbers measured on the real lens, or on published test
+#                        charts and photos of it. They win over the traced design and over the
+#                        traits of the lens. "k35@24" is one focal length of a set. How they
+#                        change when the iris closes is as traced, or the average of all designs.
+#   @flare id@mm | lamp=x,y,width line=.. spot=.. | source    what flares of the real lens
+#                        look like, measured in a photo of a torch shining into it. They
+#                        replace slen, scol, ghosts, gcol and halo; streak and ggain still scale
+#                        them. Each focal length uses the photo closest to it. Places are
+#                        from the centre of the picture, and all sizes / picture width.
+#                        line=angle,thick,level,colour (thick in pixels at 1920 wide)
+#                        spot=x,y,width,height,level,colour,hollow. Levels are linear light.
+#                        The torch was bluer than the camera's white; half of that is taken out.
+#   @waiting id id | why                lenses without good enough data. They stay out of the
+#                        menus; projects that already use one still open with it.
+
+@family gauss      blades=8 round=0.5 squeeze=1 size=1 rim=0.2 rimc=0.3 swirl=0.3 cat=0.45 loca=0.12 field=1.2 soft=2.5 coma=2 astig=0.4 glow=0.12 gsize=0.35 veil=0.02 vcol=FFF4E6 ca=0.9 k1=0.02 vig=0.45 vigp=1.2 contrast=-0.016 breathe=0.03 ghosts=4 ggain=0.5 gcol=FFD9A0 yellow=0.04 coats=8
+@family fastgauss  base=gauss size=1.35 cat=0.7 rim=0.05 glow=0.24 gsize=0.3 coma=4.5 loca=0.25 vig=0.8 field=1.6 contrast=-0.032 ghosts=5 coats=10
+@family biotar     base=gauss blades=8 round=0.35 rim=0.3 swirl=0.95 cat=0.75 field=2.5 soft=3.5 astig=0.8 glow=0.14 vig=0.6 veil=0.03 halo=0.35 hrad=0.16 hcol=FFE0C0 rainbow=0.6 yellow=0.11 coats=8
+@family sonnar     base=gauss blades=13 round=0.9 rim=-0.45 swirl=0.15 cat=0.45 glow=0.2 gsize=0.3 coma=2.5 loca=0.18 veil=0.03 ghosts=3 yellow=0.12 coats=6
+@family tessar     base=gauss blades=6 round=0.2 size=0.75 rim=0.35 swirl=0.2 cat=0.35 glow=0.06 field=1.5 soft=3 veil=0.025 ghosts=3 vig=0.4 coats=6
+@family triplet    base=gauss blades=12 round=0.9 size=0.95 rim=0.9 swirl=0.3 cat=0.4 field=3 soft=4.5 coma=3 glow=0.18 gsize=0.4 veil=0.035 ghosts=3 loca=0.2 coats=6
+@family petzval    base=gauss blades=0 round=1 size=1.25 rim=0.25 swirl=0 turn=32 lean=-46 cat=0.8 field=7 soft=9 coma=5 astig=1.2 glow=0.2 vig=1.3 vigp=1.4 veil=0.05 contrast=-0.032 ca=1.6 ghosts=2 k1=-0.01 coats=6
+@family thorium    base=gauss glow=0.16 veil=0.03 gcol=FFC070 rim=0.3 yellow=0.31 coats=10
+@family oldcine    base=gauss blades=10 round=0.7 rim=-0.1 swirl=0.4 cat=0.55 glow=0.16 gsize=0.45 soft=3.5 veil=0.035 contrast=-0.036 vig=0.55 yellow=0.12 coats=8
+@family smallgauge base=oldcine soft=6 vig=1.1 vigp=1.8 swirl=0.55 glow=0.18 veil=0.045 contrast=-0.044 ca=1.6 field=3 coats=8
+@family mirror     base=gauss blades=0 round=1 size=1.7 hole=0.44 rim=0.35 swirl=0 cat=0.55 loca=0.02 field=0.4 soft=1.6 coma=0.6 astig=0.2 glow=0.13 gsize=0.55 veil=0.045 ca=0.15 k1=0 vig=0.75 vigp=1.1 contrast=-0.04 breathe=0.05 ghosts=2 ggain=0.25 yellow=0.02 coats=8 stops=none
+@family zoom       base=oldcine blades=8 rim=0.45 swirl=0.1 cat=0.3 soft=5 ca=1.8 veil=0.06 contrast=-0.048 breathe=0.07 ghosts=8 ggain=0.8 k1=0.045 k2=-0.02 vig=0.6 coats=24
+@family scope      base=gauss blades=12 round=0.8 squeeze=2 size=1.2 field=2 soft=5 coma=3 astig=1 glow=0.12 gsize=0.4 veil=0.03 ca=1.6 k1=0.07 bow=0.05 vig=0.6 contrast=-0.024 breathe=0.06 streak=0.8 slen=0.75 scol=3F7BFF ghosts=5 ggain=0.45 gcol=8FB4FF swirl=0.1 cut=0.75 cat=1.9 catr=2.3 rim=0.35 loca=0.18 coats=16
+@family adapter    base=scope soft=7.5 field=3 ca=2.2 k1=0.05 vig=0.9 vigp=1.6 veil=0.045 streak=0.85 contrast=-0.032 stops=f2-16 cat=2.1 catr=2.1 cut=0.6 coats=14
+@family adapter15  base=adapter squeeze=1.5 soft=5.5 k1=0.035 bow=0.03 streak=0.65 slen=0.6
+@family modern     base=gauss blades=11 round=0.9 rim=-0.1 swirl=0 cat=0.3 loca=0.05 field=0.3 soft=0.8 coma=0.6 astig=0.1 glow=0.04 gsize=0.35 veil=0.006 ca=0.35 k1=0.008 vig=0.25 contrast=0 breathe=0.01 ghosts=3 ggain=0.3 gcol=C8D4FF yellow=-0 coats=2
+@family newscope   base=scope blades=15 round=0.95 field=1 soft=2.6 coma=1.4 astig=0.5 glow=0.07 veil=0.012 ca=0.8 k1=0.04 bow=0.02 vig=0.4 contrast=0 breathe=0.03 streak=0.6 slen=0.75 scol=3A7CFF ghosts=4 ggain=0.35 gcol=9CBCFF swirl=0.06 cut=0.55 cat=1.7 catr=2.3 rim=0.1 loca=0.1 yellow=-0 coats=2
+
+# ---- Vintage cine
+panchro2      | Cooke > Speed Panchro II                 | Cine | oldcine   | swirl=0.55 glow=0.2 cat=0.65 k1=0.03 vig=0.65 mm=18,25,32,40,50*,75,100 stops=T2.2/2.2/2.3/2.3/2.3/2.3/2.8-22 yellow=0.09 green=0.015 contrast=-0.04 edge=F8FBFF | Cooke Speed Panchro Series II
+panchro3      | Cooke > Speed Panchro III                | Cine | oldcine   | glow=0.13 soft=2.8 veil=0.028 vig=0.5 mm=18,25* stops=T2.2-22 yellow=0.07 green=0.01 contrast=-0.032 | Cooke Speed Panchro Series III
+kinetal       | Cooke > Kinetal 16mm                     | Cine | smallgauge | veil=0.05 rim=-0.3 mm=9,12.5,17.5,25*,37.5,50,75,100,150 stops=T2/2/2/2/2/2/2/2.8/4-22 yellow=0.15 green=0.02 | Cooke Kinetal (16mm)
+baltar        | Bausch and Lomb > Baltar                 | Cine | oldcine   | veil=0.09 contrast=-0.064 glow=0.24 gsize=0.6 rim=-0.2 mm=18.5,25,30,35,40,50*,75,100,152 stops=T2.4/2.5/2.5/2.5/2.5/2.5/2.5/2.8/2.8-22 yellow=0.05 | Bausch & Lomb Baltar
+superbaltar   | Bausch and Lomb > Super Baltar           | Cine | oldcine   | soft=4.5 glow=0.18 veil=0.045 ghosts=5 ggain=0.7 gcol=FFB050 blades=9 mm=20,25,35,50*,75,100 stops=T2.8/2.3/2.3/2.3/2.3/2.3-22 yellow=0.24 | Bausch & Lomb Super Baltar
+superspeed1   | Zeiss > Super Speed T1.4 (B Speed)       | Cine | fastgauss | blades=3 round=0.45 glow=0.22 gcol=6FA0FF ghosts=6 ggain=0.7 breathe=0.01 mm=18,25,35,50*,65,85 stops=T1.4-16 yellow=-0.04 contrast=-0.028 | Zeiss Super Speed Mk I
+standardspeed | Zeiss > Standard Speed                   | Cine | gauss     | blades=9 round=0.95 rim=-0.15 glow=0.07 swirl=0.1 cat=0.3 breathe=0.015 gcol=9CB8FF mm=16,20,24,32,40,50*,85,100 stops=T2.1-22 yellow=-0.04 contrast=-0.012 | Zeiss Standard Speed
+k35           | Canon > K35                              | Cine | fastgauss | blades=15 round=1 onion=1 glow=0.24 gsize=0.4 veil=0.055 ghosts=7 ggain=0.9 gcol=FFB25A soft=3.5 mm=18,24,35,55*,85 stops=T1.5/1.5/1.3/1.3/1.3-22 yellow=0.2 contrast=-0.036 | Canon K35
+kowasph       | Kowa > Cine Prominar                     | Cine | oldcine   | swirl=0.6 veil=0.06 vcol=FFE0A8 ghosts=6 ggain=0.9 gcol=FFE2B0 rainbow=1 halo=0.7 hrad=0.13 hcol=FFF0D8 glow=0.2 mm=20,25,32,40,50*,75,100 stops=T2.6/2.3/2.3/2.3/2.3/2.3/2.6-22 yellow=-0.02 green=0.01 contrast=-0.04 | Kowa Cine Prominar (spherical)
+lomooks       | LOMO > OKS                               | Cine | oldcine   | rim=0.3 veil=0.07 swirl=0.8 gcol=FFC080 rainbow=0.9 ghosts=6 ggain=0.8 mm=18,22,28,35,50*,75,100 stops=T3/2.5/2.5/2.2/2.2/2.2/2.2-22 yellow=0.15 green=0.01 contrast=-0.046 | LOMO OKS primes
+ultraspeed    | Panavision > Ultra Speed                 | Cine | fastgauss | glow=0.3 gsize=0.45 veil=0.05 contrast=-0.048 rim=-0.2 mm=14,17,20,24,29,35,40,50*,75,100,125,150 stops=T1.9/1.9/1.9/1.3/1.3/1.3/1.3/1/1.6/1.6/1.6/1.5-16 yellow=0.08 | Panavision Ultra Speed
+ang25250      | Angenieux > 25-250 HR Zoom               | Cine | zoom      | gcol=FFC27A mm=25,50*,100,250 stops=T3.5-22 yellow=0.1 | Angenieux 25-250 HR zoom
+ang12120      | Angenieux > 12-120 Zoom 16mm             | Cine | zoom      | vig=1.2 vigp=1.8 soft=6.5 breathe=0.1 contrast=-0.06 mm=12,25*,50,120 stops=T2.5-22 | Angenieux 12-120 (16mm zoom)
+varotal       | Cooke > Varotal 20-100 Zoom              | Cine | zoom      | veil=0.07 soft=4.5 ghosts=6 ggain=0.8 breathe=0.03 vcol=FFC87C gcol=FFD08A mm=20,35,50*,100 stops=T3.1-22 yellow=0.16 contrast=-0.02 | Cooke Varotal 20-100 zoom
+switar        | Kern > Switar 25mm f1.4                  | Cine | smallgauge | swirl=0.4 cat=0.6 glow=0.14 rim=-0.2 soft=8 stops=f1.4-22 | Kern-Paillard Switar 25mm f/1.4
+cineektar     | Kodak > Cine Ektar 25mm f1.9             | Cine | smallgauge | glow=0.14 gsize=0.4 swirl=0.3 contrast=-0.036 soft=3.5 vig=0.7 stops=f1.9-22 yellow=0.24 | Kodak Cine Ektar 25mm f/1.9
+kinoptik      | Kinoptik > Apochromat                    | Cine | oldcine   | soft=5.5 field=3.5 blades=16 round=1 rim=-0.35 glow=0.1 contrast=-0.016 ca=0.3 loca=0.04 mm=18,25,35,40,50*,75,100 stops=T2.5/2.5/2.4/2.4/2.5/2.5/2.5-22 | Kinoptik Apochromat
+cinexenon     | Schneider > Cine-Xenon 16mm              | Cine | smallgauge | vig=1.5 glow=0.28 gsize=0.55 swirl=0.6 field=4 stops=T1.5-22 yellow=-0.05 | Schneider Cine-Xenon (16mm)
+ang1025       | Angenieux > 25-250 Zoom, Uncoated        | Cine | zoom      | veil=0.13 contrast=-0.088 ghosts=8 ggain=1.4 gcol=FFE6C8 glow=0.24 gsize=0.6 mm=25,50*,100,250 stops=T3.9-22 | Angenieux 25-250 uncoated (10x25)
+cinexenon35   | Schneider > Arriflex Cine-Xenon          | Cine | oldcine   | rim=-0.4 blades=12 round=1 contrast=-0.04 glow=0.12 ghosts=6 ggain=1 gcol=FFC890 swirl=0.2 mm=50*,75 stops=T2.1-22 yellow=0.15 | Schneider Arriflex Cine-Xenon 50/75mm f/2
+taylor1       | Cooke > Taylor Hobson 1-inch f1.9        | Cine | smallgauge | swirl=1.1 cat=0.85 vig=1.5 shape=star blades=6 round=0.3 soft=7 stops=f1.9-16 | Taylor Hobson 1-inch f/1.9 (16mm)
+
+# ---- Panavision and Zeiss, spherical
+superspeed2   | Zeiss > Super Speed Mk II | Cine | fastgauss | blades=7 round=0.55 glow=0.2 veil=0.03 gcol=7FA8FF ghosts=6 ggain=0.7 breathe=0.01 rim=0.1 swirl=0.15 mm=18,25,35,50*,65,85 stops=T1.3-16 yellow=-0.03 contrast=-0.026 | https://www.sharegrid.com/lens-sets/zeiss-super-speed-mkii
+superspeed3   | Zeiss > Super Speed Mk III | Cine | fastgauss | blades=7 round=0.6 glow=0.16 veil=0.018 gcol=8FB0FF ghosts=5 ggain=0.5 breathe=0.01 rim=0.05 swirl=0.12 vig=0.65 mm=18,25,35,50*,65,85 stops=T1.3-16 yellow=-0.02 contrast=-0.018 | https://thecinelens.com/2016/08/24/whats-in-a-name-a-guide-to-zeiss-super-speeds/
+superspeedunc | Zeiss > Super Speed, Uncoated | Cine | fastgauss | blades=7 round=0.55 glow=0.27 gsize=0.5 veil=0.1 contrast=-0.068 gcol=E8ECFF ghosts=8 ggain=1.3 rainbow=0.4 breathe=0.01 mm=18,25,35,50*,65,85 stops=T1.3-16 yellow=-0.03 coats=0 | https://www.keslowcamera.com/gear/zeiss-super-speed-primes-uncoated/
+superspeed16  | Zeiss > Super Speed Super 16 | Cine | smallgauge | blades=7 round=0.4 glow=0.19 veil=0.03 soft=4 vig=0.9 swirl=0.25 rim=0.1 ghosts=5 ggain=0.6 gcol=80A8FF mm=9.5,12,16,25*,50 stops=T1.3-16 yellow=-0.04 contrast=-0.028 | https://www.keslowcamera.com/gear/zeiss-super-speed-primes-16mm/
+panasuperspeed | Panavision > Super Speed | Cine | fastgauss | glow=0.26 gsize=0.4 veil=0.04 contrast=-0.036 rim=-0.15 swirl=0.4 gcol=FFC890 ggain=0.6 mm=24,28,35,50*,55 stops=T2/2/1.6/1.4/1.1-16 yellow=0.09 | https://www.panavision.com/camera-and-optics/optics/product-detail/ss-super-speed
+panastandard  | Panavision > Standard Primes | Cine | oldcine | glow=0.13 soft=3 contrast=-0.032 veil=0.035 vig=0.5 k1=0.035 mm=8,9.8,16,20,24* stops=T2.8/2.8/2.8/2.8/2.8-22 yellow=0.11 | https://www.panavision.com/camera-and-optics/optics/product-detail/sp-standard-primes
+pvintage      | Panavision > PVintage | Cine | fastgauss | size=1.45 glow=0.28 gsize=0.45 veil=0.045 contrast=-0.044 rim=-0.25 breathe=0.02 mm=14,17,24,29,35,40,50*,75,100 stops=T1.9/1.9/1.2/1.2/1.6/1.3/1/1.6/1.6-16 yellow=0.05 | https://panavision.com/camera-and-optics/optics/pvs-pvintage
+primo         | Panavision > Primo | Cine | modern | contrast=0.018 glow=0.05 size=1.05 rim=-0.15 gcol=B8CCFF mm=10,14.5,17.5,21,27,35,40,50*,75,100,150 stops=T1.9-22 yellow=0.03 | https://www.panavision.com/camera-and-optics/optics/product-detail/sl-primo
+primoclassic  | Panavision > Primo Classic | Cine | modern | contrast=0.004 glow=0.17 gsize=0.5 soft=1.6 veil=0.014 size=1.1 rim=-0.3 mm=21,27,30,35,50*,65,85,100,125 stops=T1.9/1.9/1.7/1.9/1.9/1.7/1.7/1.9/1.8-22 yellow=0.05 | https://panavision.com/camera-and-optics/optics/slm-primo-classic
+primoartiste  | Panavision > Primo Artiste | Cine | modern | contrast=-0.028 glow=0.2 gsize=0.45 veil=0.032 soft=2 size=1.35 rim=-0.32 cat=0.45 ghosts=5 ggain=0.7 gcol=FFC48A mm=27,35,40,50*,65,80,100,125,150 stops=T1.8-22 yellow=0.11 | https://www.panavision.com/products/primo-artiste
+primo70       | Panavision > Primo 70 | Cine | modern | contrast=0.012 glow=0.05 size=1.35 rim=-0.25 soft=0.6 mm=24,27,35,40,50*,65,80,100,125,150 stops=T2-22 yellow=0.02 | https://www.panavision.com/camera-and-optics/optics/product-detail/4p-primo-70
+primo65       | Panavision > Primo 65 | Cine | modern | contrast=0.008 glow=0.09 size=1.4 rim=-0.3 cat=0.4 soft=1 ghosts=5 ggain=0.5 gcol=FFD0A0 mm=21,27,30,35,45,50*,65,80,100,125 stops=T2-22 yellow=0.05 | https://www.panavision.com/camera-and-optics/optics/product-detail/65p-primo-65
+panaspeed     | Panavision > Panaspeed | Cine | modern | contrast=0.008 glow=0.08 size=1.6 rim=-0.2 cat=0.45 veil=0.004 vig=0.35 ggain=0.2 mm=17,21,24,29,35,40,50*,65,80,100,135 stops=T1.4-22 yellow=0.03 | https://www.panavision.com/camera-and-optics/advanced-solutions/product-detail/ps-panaspeed
+hseries       | Panavision > H Series | Cine | oldcine | size=1.4 blades=12 round=0.95 rim=-0.4 glow=0.24 gsize=0.5 veil=0.055 contrast=-0.052 soft=2.6 swirl=0.3 mm=20,24,28,35,40,50*,75,85,100,135 stops=T2.8/2.8/2.8/2/2/2/2/1.4/2/2-22 yellow=0.09 | https://www.panavision.com/camera-and-optics/advanced-solutions/product-detail/h-h-series
+sphero65      | Panavision > Sphero 65 | Cine | oldcine | size=1.3 rim=-0.3 glow=0.17 veil=0.028 contrast=-0.028 soft=2.2 swirl=0.2 vig=0.35 ggain=0.25 mm=24,35,40,50*,75,100,135,180 stops=T2.8/2.8/2.8/2/2/2.4/2.8/2.8-22 yellow=0.06 | https://www.panavision.com/camera-and-optics/advanced-solutions/product-detail/65sp-sphero-65
+system65      | Panavision > System 65 | Cine | oldcine | size=1.35 rim=-0.32 glow=0.13 veil=0.018 contrast=-0.012 soft=1.6 swirl=0.1 vig=0.3 mm=24,35,40,50*,75,100,150,180 stops=T3.5/2.8/2.8/2/2/2/1.9/2-22 yellow=0.16 | https://www.panavision.com/products/system-65-lenses
+superpana70   | Panavision > Super Panavision 70 | Cine | oldcine | size=1.3 rim=-0.2 glow=0.22 gsize=0.55 veil=0.06 contrast=-0.06 soft=2.8 swirl=0.25 vig=0.4 ghosts=7 ggain=1 gcol=FFC080 halo=0.4 hrad=0.15 hcol=FFE4C0 mm=28,35,50*,75,100,150 stops=T2.8/2.8/2/2.8/2.5/3-22 yellow=0.11 | https://www.panavision.com/highlights/highlights-detail/celebrating-70-years-of-optical-innovation
+panava        | Panavision > VA Primes | Cine | modern | size=1.5 contrast=-0.02 glow=0.16 gsize=0.4 veil=0.02 soft=1.8 rim=-0.15 cat=0.5 swirl=0.15 mm=14,21,24,28,35,40,50*,65,80,100,135 stops=T2.8/1.4/1.4/1.4/1.4/1.4/1.4/1.8/1.4/1.8/2-22 yellow=0.06 | https://www.panavision.com/camera-and-optics/optics/product-detail/va-va (focal lengths only; the look is a guess)
+
+# ---- Vintage anamorphic
+kowaana       | Kowa > Prominar Anamorphic               | Anamorphic | scope     | breathe=0.11 k1=0.1 scol=3A78FF ghosts=6 ggain=0.6 cut=0.5 cat=1.7 rim=0.5 mm=40,50*,75,100 stops=T2.3/2.3/2.8/3.4-22 | Kowa Prominar anamorphic
+lomosquare    | LOMO > Squarefront                       | Anamorphic | scope     | scol=6A80FF slen=0.9 streak=1 breathe=0.12 k1=0.09 soft=6.5 gcol=A8B0FF flat=0.09 astig=1.6 mm=35,50*,75,100 stops=T2.5/2.5/2.5/3.2-22 yellow=0.06 green=0.01 contrast=-0.04 rainbow=0.8 | LOMO Squarefront anamorphic
+lomoround     | LOMO > Roundfront                        | Anamorphic | scope     | blades=18 round=1 scol=3F6CFF breathe=0.08 k1=0.1 gcol=A890FF cut=0.7 mm=35,50*,75,100 stops=T2.5/2.5/2.4/3.2-22 yellow=0.12 green=0.01 contrast=-0.04 | LOMO Roundfront anamorphic
+cseries       | Panavision > C-Series                    | Anamorphic | scope     | scol=2E74FF streak=1 slen=0.95 k1=0.08 soft=4.5 mm=35,40,50*,60,75,100,150,180 stops=T2.3/2.8/2.3/2.8/2.5/2.8/3.5/2.8-22 yellow=0.01 vcol=FFE0E8 | Panavision C-Series anamorphic
+cinemascope   | Bausch and Lomb > CinemaScope            | Anamorphic | scope     | k1=0.15 bow=0.1 soft=9 field=4 ca=2.5 streak=0.55 scol=7AA0E0 veil=0.05 contrast=-0.048 vig=0.8 breathe=0.13 mm=35,40,50*,75,100,152 stops=T2.3/2.3/2.3/2.3/2.3/3.5-22 | Bausch & Lomb CinemaScope
+xtalexpress   | Cooke > Xtal Express                     | Anamorphic | scope     | glow=0.2 gsize=0.5 scol=FFB45A streak=0.6 gcol=80A8FF soft=7 rim=-0.15 squeeze=1.5 k1=0.11 mm=32,35,40,50*,75,85,100 stops=T2.3/1.4/2.3/2.3/2.8/1.4/3.2-22 yellow=0.16 | Cooke Xtal Express anamorphic
+autopanatar   | Panavision > Auto Panatar                | Anamorphic | scope     | scol=4F8CFF streak=1 slen=0.9 veil=0.05 contrast=-0.048 glow=0.2 soft=6.5 breathe=0.01 ghosts=8 ggain=0.5 gcol=FFC890 rim=0.85 cut=0.95 mm=35,40,50*,65,75,100,180,290,400 stops=T2.8/2.8/2.3/2/2.8/3.4/2.8/4/6-22 yellow=0.2 | Panavision Auto Panatar anamorphic
+toddao        | ~Todd-AO > Todd-AO                       | Anamorphic | scope     | scol=8A50FF streak=1.1 slen=0.8 veil=0.06 contrast=-0.048 glow=0.18 k1=0.09 halo=0.5 hrad=0.18 hcol=B0A0FF gcol=9A80FF soft=6 breathe=0.03 rim=0.5 cut=0.95 cat=2.2 mm=35,55*,75,100 stops=T1.4/1.4/2.5/3.4-16 | Todd-AO anamorphic
+cineovision   | ~Cineovision > Cineovision               | Anamorphic | scope     | blades=15 round=1 scol=2FA0FF streak=1.1 slen=1 contrast=-0.056 veil=0.05 glow=0.2 k1=0.1 ghosts=6 gcol=70C8FF soft=6 rim=0.4 cut=1 cat=2.2 mm=24,25,28,35,40,50*,75,85,100,135 stops=T1.6/1.9/2/1.5/2.1/1.5/1.8/1.4/2/2-16 yellow=0.13 | Cineovision anamorphic
+isco36        | ~Isco > Iscorama 36                      | Anamorphic | scope | squeeze=1.5 k1=0.03 bow=0.02 soft=3 field=1.2 ca=1 scol=4A80FF streak=0.7 gcol=FF9A40 ggain=0.8 breathe=0.02 vig=0.45 stops=f2.8-22 yellow=0.02 | Iscorama 36 adapter
+iscopre36     | ~Isco > Iscorama Pre-36                  | Anamorphic | scope | squeeze=1.5 k1=0.035 soft=4.5 scol=FFB060 streak=0.9 gcol=FF8A30 ggain=1.2 ghosts=7 veil=0.06 contrast=-0.044 glow=0.18 breathe=0.02 blades=7 round=0.1 rim=0.1 stops=f2.8-22 yellow=0 | Iscorama pre-36 adapter
+isco42        | ~Isco > Iscorama 42                      | Anamorphic | scope | squeeze=1.5 k1=0.025 soft=2.6 scol=3A74FF streak=0.3 ggain=0.15 breathe=0.02 veil=0.02 contrast=-0.012 vig=0.4 stops=f2.8-22 yellow=0.02 coats=5 | Iscorama 42
+isco54        | ~Isco > Iscorama 54                      | Anamorphic | scope | squeeze=1.5 k1=0.02 soft=2 field=0.8 scol=4A84FF streak=0.55 breathe=0.02 veil=0.015 contrast=-0.008 vig=0.25 stops=f2.8-22 | Iscorama 54
+nipponscope   | ~Nipponscope > Nipponscope               | Anamorphic | scope     | scol=FFBE50 streak=1.1 slen=0.85 glow=0.28 gsize=0.5 veil=0.05 soft=7 ghosts=7 ggain=0.8 gcol=FFC860 mm=40,50*,75,100 stops=T2.3/2.3/2.8/3.4-22 yellow=0.11 | Nipponscope anamorphic
+technovision  | ~Technovision > Technovision             | Anamorphic | scope     | scol=FFA868 streak=0.9 slen=0.9 rainbow=0.8 k1=0.05 glow=0.24 gsize=0.55 gcol=FFC088 ghosts=6 ggain=0.7 cut=0.85 mm=20,25,32,40,50*,75,85,100 stops=T2.3/2.3/2.3/2.3/2.3/2.5/2.5/3-22 yellow=0.15 | Technovision anamorphic
+mirrorscope   | Kowa > Mirrorscope 40mm                  | Anamorphic | scope     | shape=bean streak=0.9 scol=5C78FF glow=0.24 gcol=B060FF ggain=1 ghosts=3 soft=9 field=4 k1=0.09 stops=T2.2-16 | Kowa Mirrorscope 40mm anamorphic
+
+# ---- High end anamorphic
+bseries       | Panavision > B-Series | Anamorphic | scope | scol=5A8CFF streak=0.9 slen=0.85 glow=0.26 gsize=0.5 contrast=-0.06 veil=0.055 soft=5.5 k1=0.09 breathe=0.09 rim=0.05 mm=35,40,50*,75,100 stops=T2.3/2.5/2/2.5/2.8-22 yellow=0.03 | https://www.panavision.com/rediscovering-b-series-anamorphic-lenses
+eseries       | Panavision > E-Series | Anamorphic | scope | scol=2F7CFF streak=0.85 slen=0.9 soft=2.8 field=1.2 coma=1.8 ca=1 vig=0.35 veil=0.018 contrast=-0.004 glow=0.08 k1=0.055 breathe=0.06 mm=28,35,40,50*,75,100,135,180 stops=T2.3/2/2/2/2/2.3/2.8/2.8-22 yellow=0 vcol=FFE0E8 | https://www.panavision.com/camera-and-optics/advanced-solutions/product-detail/e-e-series
+primoana      | Panavision > Primo Anamorphic | Anamorphic | newscope | contrast=0.018 streak=0.55 soft=2 k1=0.04 breathe=0.035 mm=35,40,50*,75,100 stops=T2-22 yellow=0.01 | https://panavision.com/camera-and-optics/optics/al-primo-anamorphic
+gseries       | Panavision > G-Series | Anamorphic | newscope | contrast=0.012 streak=0.65 slen=0.8 soft=2.3 k1=0.045 breathe=0.02 scol=3480FF mm=25,30,35,40,50*,60,75,100 stops=T2.6/2.6/2.6/2.6/2.6/2.6/2.6/3-22 | https://www.panavision.com/camera-and-optics/advanced-solutions/product-detail/g-g-series
+tseries       | Panavision > T-Series | Anamorphic | newscope | contrast=0.008 streak=0.6 slen=0.85 soft=1.6 k1=0.035 ca=0.5 breathe=0.015 glow=0.09 rim=-0.2 scol=4088FF mm=28,35,40,50*,60,75,100,135,150,180 stops=T2.3/2.3/2.3/2.3/2.3/2.3/2.3/2.3/3.1/2.8-22 yellow=0 | https://www.panavision.com/camera-and-optics/advanced-solutions/product-detail/t-t-series
+ultrapanatar  | Panavision > Ultra Panatar 1.3x | Anamorphic | scope | squeeze=1.3 size=1.35 scol=6A98FF streak=0.55 slen=0.7 glow=0.2 gsize=0.5 contrast=-0.032 veil=0.03 soft=3.5 k1=0.04 rim=-0.3 mm=35,40,50*,65,75,100,135,180 stops=T2.8-22 yellow=0.03 | https://www.panavision.com/products/ultra-panatar
+ultrapana70   | Panavision > Ultra Panavision 70 1.3x | Anamorphic | scope | squeeze=1.25 size=1.35 scol=5C90FF streak=0.7 slen=0.8 glow=0.22 gsize=0.55 contrast=-0.052 veil=0.05 soft=5 field=2.5 k1=0.055 ghosts=6 ggain=0.7 gcol=FFC890 mm=35,40,50*,65,75,100,180 stops=T2.8/2.8/2.8/2/2/2.8/2.8-22 yellow=0.12 | https://www.panavision.com/camera-and-optics/optics/product-detail/ultra-panavision-70
+ultravista    | Panavision > Ultra Vista 1.6x | Anamorphic | scope | squeeze=1.6 size=1.45 scol=3C80FF streak=0.85 slen=0.9 glow=0.13 contrast=-0.02 veil=0.022 soft=3.2 k1=0.055 rim=-0.2 mm=35,40,50*,65,75,100,150 stops=T2.5/2.5/2.3/2.5/2.5/2.8/3.5-22 yellow=0 | https://www.panavision.com/camera-and-optics/advanced-solutions/product-detail/uv-ultra-vista
+hawkc         | Hawk > C-Series | Anamorphic | scope | blades=15 round=1 scol=4A84FF streak=0.8 glow=0.16 soft=5 contrast=-0.028 veil=0.03 k1=0.08 breathe=0.08 mm=30,40,50*,60,75,100,135 stops=T2.2/2.2/2.2/2.2/2.2/3/3-22 yellow=0 | https://www.keslowcamera.com/gear/hawk-c-series-anamorphic-primes/
+hawkv         | Hawk > V-Series | Anamorphic | scope | blades=15 round=1 scol=3E80FF streak=0.75 glow=0.11 soft=3.8 contrast=-0.012 veil=0.02 ca=1.1 k1=0.065 breathe=0.065 mm=25,30,35,40,50*,60,75,100,135,180 stops=T2.2/2.2/2.2/2.2/2.2/2.2/2.2/2.2/3/3-22 yellow=0 | https://www.keslowcamera.com/gear/hawk-v-series-anamorphic-primes/
+hawkvplus     | Hawk > V-Plus | Anamorphic | newscope | blades=18 round=1 contrast=0.012 streak=0.6 soft=2.4 k1=0.05 breathe=0.05 scol=3A7CFF mm=35,40,50*,65,75,85,100,120,135,150 stops=T2.2/2.2/2.2/2.2/2.2/2.2/2.2/3/3/3.5-22 | https://www.vantagefilm.com/file/edee/downloads/optics/2x-hawk-anamorphic-lenses/hawk-v-plus-additional-info.pdf
+hawkvlite     | Hawk > V-Lite | Anamorphic | newscope | blades=14 round=1 contrast=0.012 streak=0.55 slen=0.7 soft=2.8 k1=0.05 breathe=0.075 scol=3478FF size=1.25 mm=28,35,45,55*,65,80,110,140 stops=T2.2/2.2/2.2/2.2/2.2/2.2/3/3.5-22 | https://www.vantagefilm.com/en/products/hawk-anamorphic-lenses/v-lite
+hawk74        | Hawk > V-Lite Vintage 74 | Anamorphic | scope | blades=14 round=1 scol=4E90FF streak=1.15 slen=0.95 glow=0.27 gsize=0.6 contrast=-0.068 veil=0.08 ghosts=8 ggain=1.2 gcol=FFB870 rainbow=1 halo=0.7 hrad=0.16 hcol=FFD8B0 soft=5.5 k1=0.05 breathe=0.075 ca=2 rim=0.5 cut=0.85 mm=28,35,45,55*,65,80,110,140 stops=T2.3/2.3/2.3/2.3/2.3/2.3/3.1/3.7-22 | https://www.sharegrid.com/lens-sets/hawk-v-lite-vintage-74-anamorphic
+hawkvlite13   | Hawk > V-Lite 1.3x | Anamorphic | newscope | blades=14 round=1 squeeze=1.3 contrast=0.01 streak=0.45 slen=0.6 soft=2 k1=0.035 breathe=0.05 scol=3A7CFF mm=20,24,28,35,45,55*,65,80,110,140 stops=T2.2/2.2/2.2/2.2/2.2/2.2/2.2/2.2/3/3.5-22 | https://www.vantagefilm.com/file/edee/downloads/rentals/vantage-lens-table-2.pdf
+hawk7413      | Hawk > V-Lite Vintage 74 1.3x | Anamorphic | scope | blades=14 round=1 squeeze=1.3 scol=50C0FF streak=0.95 slen=0.8 glow=0.25 gsize=0.6 contrast=-0.06 veil=0.075 ghosts=8 ggain=1.2 gcol=FFC060 rainbow=1.1 halo=0.6 hrad=0.16 hcol=FFD8B0 soft=4.5 k1=0.04 breathe=0.05 mm=20,24,28,35,45,55*,65,80,110,140 stops=T2.3/2.3/2.3/2.3/2.3/2.3/2.3/2.3/3.1/3.7-22 | https://www.camaleonrental.com/gb/blog/comparison-guide-hawk-v-lite-2x-vs-vintage-74-13x-anamorphic.html
+hawkx         | Hawk > class-X | Anamorphic | newscope | blades=15 round=1 contrast=-0.02 streak=0.75 slen=0.8 glow=0.12 veil=0.025 soft=1.8 k1=0.025 breathe=0.04 scol=4A88FF mm=28,35,45,55*,65,80,110,140 stops=T2.2-22 yellow=0.03 | https://www.fdtimes.com/2018/01/09/hawk-trilogy/
+hawk65        | Hawk > Hawk65 1.3x | Anamorphic | newscope | blades=15 round=1 squeeze=1.3 size=1.5 contrast=0.004 streak=0.4 slen=0.6 soft=1.5 k1=0.025 breathe=0.03 mm=40,45,50*,60,70,80,95,120,150 stops=T2.2/2.2/2.2/2.2/2.2/2.8/2.8/2.8/2.8-22 | https://www.fdtimes.com/2018/01/09/hawk-trilogy/
+minihawk      | Hawk > MiniHawk | Anamorphic | newscope | blades=15 round=1 squeeze=2 streak=0.12 slen=0.35 soft=1.2 k1=0.004 bow=0 breathe=0 contrast=0 glow=0.08 ghosts=2 ggain=0.2 mm=29,35,40,50*,65,80,100,135,180 stops=T1.7-22 | https://www.fdtimes.com/2018/01/09/hawk-trilogy/
+chameleonsc   | Caldwell > Chameleon SC 1.8x | Anamorphic | newscope | blades=14 round=1 squeeze=1.79 scol=3C80FF streak=0.7 slen=0.85 soft=2.6 k1=0.035 breathe=0.02 contrast=0.006 glow=0.09 rim=-0.25 mm=25,32,40,50*,60,75,100,150 stops=T2/2/2/2/2/2/2.6/4-22 | https://cinevisuals.com/blog/caldwell-chameleon-sleek-modern-anamorphics/
+chameleonxc   | Caldwell > Chameleon XC 1.8x Full Frame | Anamorphic | newscope | blades=14 round=1 squeeze=1.79 size=1.4 scol=4486FF streak=0.7 slen=0.85 soft=3.4 vig=0.5 k1=0.045 breathe=0.025 contrast=0 glow=0.1 rim=-0.25 cut=0.65 mm=48*,60,75,90,112,150,225 stops=T3/3/3/3/3/4/6-22 | https://www.newsshooter.com/2019/04/10/caldwell-chameleon-1-79x-anamorphics/
+cookesf       | Cooke > Anamorphic SF | Anamorphic | newscope | scol=2E74FF streak=0.95 slen=0.9 k1=0.075 bow=0.035 soft=3.4 breathe=0.07 contrast=0.004 gcol=FFC890 ghosts=5 ggain=0.6 rim=0.35 flat=0.06 loca=0.2 mm=32,50*,75,100 stops=T2.3-22 yellow=0.09 | https://www.sharegrid.com/lens-sets/cooke-anamorphic-i-special-flare
+masterana     | Zeiss > Master Anamorphic | Anamorphic | newscope | contrast=0.02 streak=0.35 slen=0.6 soft=0.8 field=0.4 coma=0.6 ca=0.3 k1=0.004 bow=0 breathe=0 glow=0.04 veil=0.005 vig=0.25 cat=2.1 catr=2.1 cut=0.2 rim=0 mm=35,50*,75,100 stops=T1.9-22 | https://www.sharegrid.com/lens-sets/arri-zeiss-master-anamorphic
+
+# ---- Vintage anamorphic adapters
+kowabh        | ~Kowa > Kowa for Bell and Howell         | Adapter | adapter   | scol=3A7CFF streak=1 soft=5.5 gcol=D8F0A0 | Kowa for Bell & Howell
+kowa8z        | Kowa > Prominar 8Z, 16-H                 | Adapter | adapter   | scol=3F86FF streak=1.15 slen=0.85 soft=8 | Kowa Prominar 8Z / 16-H
+kowa16d       | Kowa > Prominar 16-D                     | Adapter | adapter   | scol=4A8CFF gcol=FFC070 ggain=0.6 soft=6 | Kowa Prominar 16-D
+kowa16s       | Kowa > Prominar 16-S                     | Adapter | adapter   | scol=4A8CFF soft=7 vig=1.2 | Kowa Prominar 16-S
+kowa815       | Kowa > Prominar 8 1.5x                   | Adapter | adapter15 | scol=5A94FF streak=0.45 | Kowa Prominar 8/1.5x
+ultrastar     | Isco > Ultra-Star                        | Adapter | adapter   | k1=0.14 bow=0.08 scol=4070FF glow=0.18 soft=7 | Isco Optic Ultra-Star
+iscomorphot   | ~Isco > Iscomorphot 8 1.5x               | Adapter | adapter15 | soft=8 glow=0.2 gsize=0.5 contrast=-0.048 | Iscomorphot 8/1.5x
+iscoana       | Isco > Anamorphot 8 1.5x                 | Adapter | adapter15 | soft=7 field=4 | Isco Anamorphot 8/1.5x
+moller32      | ~Moller > Bolex Moller 16-32 1.5x        | Adapter | adapter15 | scol=FFB060 gcol=FFB870 yellow=0.12 | Bolex Moller 16/32/1.5x
+moller19      | ~Moller > Bolex Moller 8-19 1.5x         | Adapter | adapter15 | scol=FFB870 soft=8 vig=1.4 yellow=0.09 | Bolex Moller 8/19/1.5x
+hyperhifi     | ~Hypergonar > Hypergonar HI-FI 2         | Adapter | adapter   | k1=0.16 bow=0.12 soft=9 scol=A0B4E0 streak=0.5 veil=0.07 contrast=-0.06 | Hypergonar HI-FI 2
+hyperstop     | ~Hypergonar > Hypergonar S.T.O.P. 16     | Adapter | adapter   | k1=0.13 bow=0.14 soft=10 scol=A8B8D8 streak=0.45 vig=1.2 veil=0.06 | Hypergonar S.T.O.P. 16 ST
+dyaliscope    | ~Dyaliscope > Dyaliscope Champion        | Adapter | adapter   | k1=0.12 soft=10 glow=0.22 scol=8FA8FF contrast=-0.052 | Dyaliscope Champion
+elmoscope     | ~Elmo > Elmoscope II                     | Adapter | adapter   | scol=FFB468 gcol=FFC080 yellow=0.12 | Elmoscope II
+filmorama     | Bell and Howell > Filmorama              | Adapter | adapter   | soft=9 field=4 scol=80A0F0 streak=0.6 | Bell & Howell 16mm Filmorama
+delrama       | ~Delrama > Delrama 16mm 2x               | Adapter | adapter   | k1=0.12 bow=0.16 streak=0.25 soft=8 ghosts=2 ca=0.8 | Delrama 16mm 2x
+kinoscope     | ~Kinoscope > Kinoscope 8 1.5x            | Adapter | adapter15 | soft=9 glow=0.2 vig=1.3 contrast=-0.044 | Kinoscope 8/1.5x
+eiki          | ~Eiki > Eiki 16-F                        | Adapter | adapter   | streak=1.25 slen=0.95 scol=3C80FF k1=0.08 | Eiki 16-F
+gbkalee       | ~GB-Kalee > GB-Kalee                     | Adapter | adapter   | k1=0.1 soft=10 veil=0.08 contrast=-0.064 glow=0.24 scol=90A8E8 | GB-Kalee small anamorphic
+canonscope    | Canon > Scope C-8                        | Adapter | adapter15 | soft=8.5 scol=FFC080 glow=0.2 yellow=0.16 | Canon Scope C-8
+
+# ---- Vintage photo
+helios44      | ~Soviet > Helios/58mm f2 (44)            | Photo | biotar    | gcol=F0A0B8 stops=f2-16 yellow=0.06 green=0.01 contrast=-0.028 | Helios-44 58mm f/2
+helios40      | ~Soviet > Helios/85mm f1.5 (40)          | Photo | biotar    | swirl=1.3 cat=0.9 size=1.5 glow=0.24 blades=10 round=0.8 vig=0.8 stops=f1.5,2-22 yellow=0.07 contrast=-0.052 | Helios-40 85mm f/1.5
+biotar58      | Zeiss Jena > Biotar 58mm f2              | Photo | biotar    | swirl=0.6 glow=0.22 contrast=-0.04 veil=0.045 blades=10 round=0.7 rim=-0.1 halo=0.45 stops=f2-16 yellow=0.05 | Carl Zeiss Jena Biotar 58mm f/2
+pancolar      | Zeiss Jena > Pancolar/50mm f1.8          | Photo | thorium   | glow=0.18 blades=8 stops=f1.8,2-22 yellow=0.3 green=0.03 contrast=-0.024 | Carl Zeiss Jena Pancolar 50mm f/1.8
+cztessar      | Zeiss Jena > Tessar 50mm f2.8            | Photo | tessar    | blades=5 rim=0.55 contrast=-0.012 stops=f2.8-22 yellow=0.05 green=0.01 veil=0.06 | Carl Zeiss Jena Tessar 50mm f/2.8
+trioplan      | Meyer > Trioplan/100mm f2.8              | Photo | triplet   | blades=15 round=1 rim=1 size=1.3 glow=0.22 swirl=0.15 stops=f2.8-22 contrast=-0.06 veil=0.065 | Meyer-Optik Trioplan 100mm f/2.8
+domiplan      | Meyer > Domiplan 50mm f2.8               | Photo | triplet   | blades=6 round=0.2 soft=7 contrast=-0.032 rim=0.85 stops=f2.8-22 | Meyer-Optik Domiplan 50mm f/2.8
+primoplan     | Meyer > Primoplan 58mm f1.9              | Photo | biotar    | swirl=1.15 glow=0.28 contrast=-0.056 veil=0.045 blades=14 round=1 rim=0.45 stops=f1.9-22 | Meyer-Optik Primoplan 58mm f/1.9
+pentacon      | ~Pentacon > Pentacon/50mm f1.8           | Photo | gauss     | blades=6 round=0.1 rim=0.6 veil=0.04 ghosts=5 ggain=0.8 stops=f1.8-16 yellow=0.15 | Pentacon auto 50mm f/1.8
+jupiter3      | ~Soviet > Jupiter/50mm f1.5 (3)          | Photo | sonnar    | size=1.25 glow=0.28 soft=4 contrast=-0.036 stops=f1.5-22 yellow=0.19 | Jupiter-3 50mm f/1.5
+jupiter9      | ~Soviet > Jupiter/85mm f2 (9)            | Photo | sonnar    | size=1.3 blades=15 round=1 rim=-0.6 glow=0.24 stops=f2-16 yellow=0.14 green=0.03 contrast=-0.044 | Jupiter-9 85mm f/2
+jupiter8      | ~Soviet > Jupiter/50mm f2 (8)            | Photo | sonnar    | blades=9 glow=0.17 stops=f2-22 yellow=0.16 | Jupiter-8 50mm f/2
+industar61    | ~Soviet > Industar/50mm f2.8 (61)        | Photo | tessar    | shape=star blades=6 rim=0.15 stops=f2.8-16 yellow=0.1 | Industar-61 L/Z 50mm f/2.8
+mir1          | ~Soviet > Mir-1B 37mm f2.8               | Photo | biotar    | size=0.65 swirl=0.7 k1=0.04 contrast=-0.04 blades=10 stops=f2.8-16 yellow=0.14 | Mir-1B 37mm f/2.8
+tair11        | ~Soviet > Tair-11 133mm f2.8             | Photo | sonnar    | blades=20 round=1 size=1.4 rim=0 swirl=0.05 cat=0.25 vig=0.25 glow=0.13 stops=f2.8-22 | Tair-11 133mm f/2.8
+takumar50     | ~Pentax > Super-Takumar/50mm f1.4        | Photo | thorium   | size=1.2 glow=0.24 blades=8 round=0.4 stops=f1.4-16 yellow=0.2 contrast=-0.02 | Super-Takumar 50mm f/1.4
+takumar55     | ~Pentax > Super-Takumar/55mm f1.8        | Photo | thorium   | blades=6 round=0.3 glow=0.22 soft=4.5 rim=-0.05 stops=f1.8-16 yellow=0.15 contrast=-0.024 | Super-Takumar 55mm f/1.8
+fd55          | Canon > FD/55mm f1.2 S.S.C.              | Photo | fastgauss | ghosts=2 ggain=0.4 gcol=FFD8B0 glow=0.34 rim=0.65 stops=f1.2,2-16 yellow=0.1 contrast=-0.014 | Canon FD 55mm f/1.2 S.S.C.
+nfd50         | Canon > FD/50mm f1.4 New                 | Photo | gauss     | size=1.2 glow=0.17 gcol=C8B0FF contrast=-0.028 rim=0.35 stops=f1.4-22 yellow=0.01 green=0.008 | Canon New FD 50mm f/1.4
+tvlens        | Canon > TV Lens 50mm f0.95               | Photo | fastgauss | size=1.9 glow=0.42 gsize=0.45 vig=1.3 cat=1 swirl=0.6 coma=7 soft=5 contrast=-0.06 veil=0.05 blades=10 stops=f0.95,1.4-16 yellow=0.1 | Canon 50mm f/0.95 TV lens
+ltm12         | Canon > LTM/50mm f1.2                    | Photo | fastgauss | size=1.5 glow=0.34 contrast=-0.06 swirl=0.65 veil=0.05 stops=f1.2,2-22 yellow=0.05 | Canon 50mm f/1.2 LTM
+ltm14         | Canon > LTM/50mm f1.4                    | Photo | gauss     | size=1.2 glow=0.18 blades=9 round=0.7 stops=f1.4-22 contrast=-0.028 | Canon 50mm f/1.4 LTM
+rokkor58      | Minolta > Rokkor/58mm f1.2               | Photo | fastgauss | size=1.5 rim=-0.4 glow=0.24 gcol=80FFB0 stops=f1.2,2-16 yellow=0.04 green=0.02 contrast=-0.06 | Minolta MC Rokkor-PG 58mm f/1.2
+zuiko12       | Olympus > Zuiko/50mm f1.2                | Photo | fastgauss | size=1.45 glow=0.22 blades=8 stops=f1.2,2-16 yellow=0.04 contrast=-0.02 | Olympus OM Zuiko 50mm f/1.2
+noct58        | Nikon > Noct-Nikkor 58mm f1.2            | Photo | fastgauss | size=1.5 coma=0.5 rim=-0.25 glow=0.18 blades=9 round=0.6 onion=0.1 stops=f1.2,2-16 | Nikon Noct-Nikkor 58mm f/1.2
+nikkorp85     | Nikon > Nikkor Rangefinder/85mm f2       | Photo | sonnar    | size=1.3 contrast=-0.026 glow=0.22 veil=0.045 stops=f2-32 yellow=0.17 | Nikon Nikkor-P 85mm f/2 (rangefinder)
+ais           | Nikon > AI-S                             | Photo | gauss     | blades=7 round=0.25 gcol=FFC080 glow=0.09 contrast=-0.008 mm=28,35,50*,85,105 stops=f2.8/2/1.4/2/2.5-22 yellow=0.03 green=-0.04 | Nikon AI-S primes
+leicar        | Leica > R                                | Photo | gauss     | rim=-0.3 blades=6 round=0.7 glow=0.08 swirl=0.15 mm=28,35,50*,90 stops=f2.8/2/2/2-16 yellow=0.11 contrast=-0.012 | Leica R primes
+contax        | ~Zeiss > Contax Zeiss                    | Photo | gauss     | contrast=0.016 glow=0.07 veil=0.01 shape=star blades=6 round=0.6 gcol=FF9A60 mm=25,28,35,50*,85 stops=f2.8/2.8/2.8/1.7/2.8-22 yellow=0.035 | Contax Zeiss primes
+summitar      | Leica > Summitar 50mm f2                 | Photo | biotar    | contrast=-0.068 veil=0.09 glow=0.2 blades=10 round=1 swirl=0.15 ghosts=6 ggain=1.1 rim=0.2 stops=f2,2.2,3.2,4.5,6.3,9,12.5,16 | Leica Summitar 50mm f/2
+summilux1     | Leica > Summilux 50mm f1.4 v1            | Photo | fastgauss | size=1.2 glow=0.26 blades=16 round=1 rim=0.45 contrast=-0.028 vig=1.3 stops=f1.4-16 | Leica Summilux 50mm f/1.4 (first version)
+aeroektar     | Kodak > Aero Ektar 178mm f2.5            | Photo | thorium   | size=1.9 glow=0.24 cat=0.6 vig=0.7 swirl=0.4 stops=f2.5,4-16 yellow=0.51 | Kodak Aero Ektar 178mm f/2.5
+petzval       | ~Petzval and Projection > Brass Petzval Portrait | Photo | petzval   | stops=none yellow=0.19 | Brass Petzval portrait lens
+projection    | ~Petzval and Projection > Petzval Projection Lens | Photo | petzval   | turn=36 lean=-52 cat=0.9 glow=0.26 rim=0.55 size=1.4 stops=none | Projection lens (Petzval type)
+pentax67      | Pentax > 6x7 105mm f2.4                  | Photo | thorium   | size=1.6 swirl=0.4 cat=0.4 soft=1.8 blades=9 vig=0.35 stops=f2.4,4-22 yellow=0.23 | Pentax 6x7 105mm f/2.4
+sekor80       | Mamiya > Sekor C 80mm f1.9               | Photo | sonnar    | size=1.7 rim=0.55 swirl=0.2 glow=0.1 blades=6 round=0.4 stops=f1.9,2.8-22 | Mamiya Sekor C 80mm f/1.9
+zenitar16     | ~Soviet > Zenitar 16mm f2.8 Fisheye      | Photo | tessar    | size=0.3 k1=0.45 k2=0.12 ca=2.6 soft=7.5 vig=0.9 ghosts=6 ggain=0.9 gcol=FFA050 shape=star blades=6 stops=f2.8-22 yellow=0.11 | Zenitar 16mm f/2.8 fisheye
+summar        | Leica > Summar 50mm f2                   | Photo | biotar    | swirl=0.4 glow=0.3 gsize=0.5 veil=0.09 contrast=-0.072 blades=6 round=0.6 ghosts=3 ggain=0.8 stops=f2,2.2,3.2,4.5,6.3,9,12.5 yellow=0.04 | Leica Summar 50mm f/2
+summarit      | Leica > Summarit 50mm f1.5               | Photo | fastgauss | glow=0.34 gsize=0.45 contrast=-0.06 veil=0.06 shape=bean blades=15 round=1 coma=6 stops=f1.5,2-16 | Leica Summarit 50mm f/1.5
+sonnar5       | Zeiss Jena > Sonnar/50mm f1.5            | Photo | sonnar    | size=1.25 coma=7 swirl=0.8 cat=0.7 contrast=-0.052 veil=0.045 rim=0.1 stops=f1.5,2-11 yellow=0.01 | Zeiss Jena Sonnar 5cm f/1.5
+nokton50      | Voigtlander > Nokton 50mm f1.5           | Photo | fastgauss | rim=0.5 glow=0.26 contrast=-0.052 veil=0.07 ghosts=6 ggain=1.1 blades=15 round=0.9 stops=f1.5,2-22 | Voigtlander Nokton 50mm f/1.5 (Prominent)
+nikkors5      | Nikon > Nikkor Rangefinder/50mm f1.4     | Photo | sonnar    | glow=0.32 rim=0.7 size=1.25 ghosts=6 ggain=0.9 shape=poly blades=12 round=0.4 contrast=-0.032 stops=f1.4-16 yellow=0.06 | Nikon Nikkor-S 5cm f/1.4 (rangefinder)
+nikkor55      | Nikon > Nikkor/55mm f1.2                 | Photo | fastgauss | coma=9 cat=0.95 vig=1.4 glow=0.28 size=1.45 blades=7 round=0.3 stops=f1.2,2-16 yellow=-0.03 green=-0.015 contrast=-0.048 | Nikon Nikkor 55mm f/1.2
+trioplan50    | Meyer > Trioplan/50mm f2.9               | Photo | triplet   | rim=1 veil=0.06 contrast=-0.052 soft=6.5 ghosts=5 ggain=0.8 glow=0.2 stops=f2.9,4-22 yellow=0.05 | Meyer-Optik Trioplan 50mm f/2.9
+flektogon     | Zeiss Jena > Flektogon/35mm f2.4         | Photo | gauss     | size=0.7 shape=star blades=6 round=0.35 contrast=-0.04 vig=1.15 ghosts=6 ggain=0.9 gcol=FFB080 k1=0.03 stops=f2.4,2.8-22 | Carl Zeiss Jena Flektogon 35mm f/2.4
+jupiter12     | ~Soviet > Jupiter/35mm f2.8 (12)         | Photo | sonnar    | size=0.65 blades=5 round=0.05 rim=0.2 field=4 soft=6 veil=0.07 contrast=-0.04 edge=F6EEFF k1=0.005 stops=f2.8-22 yellow=0.21 | Jupiter-12 35mm f/2.8
+cyclop        | ~Soviet > Cyclop 85mm f1.5               | Photo | biotar    | swirl=1.25 cat=0.9 size=1.55 blades=0 round=1 glow=0.32 gsize=0.45 vig=0.8 contrast=-0.056 stops=none yellow=0.07 | Cyclop 85mm f/1.5 (night-vision lens)
+kipronar      | ~Petzval and Projection > Projector Lenses/120mm f1.9 Zeiss Kipronar | Photo | petzval   | turn=50 lean=-64 size=1.5 contrast=-0.048 veil=0.06 soft=8 stops=none | Zeiss Kipronar 120/140mm f/1.9 projector lens
+visionar      | ~Petzval and Projection > Projector Lenses/109mm f1.6 Zeiss Visionar | Photo | petzval   | turn=12 lean=-25 cat=0.5 size=1.7 rim=-0.3 field=3 soft=5 vig=0.7 ghosts=8 ggain=1.1 rainbow=0.9 veil=0.09 contrast=-0.016 stops=none | Zeiss Jena Visionar 109mm f/1.6 projector lens
+kinon         | ~Petzval and Projection > Projector Lenses/50mm f1.8 Meyer Kinon | Photo | petzval   | turn=28 lean=-40 rim=0.1 vig=1.1 size=1.15 soft=7 stops=none contrast=-0.028 | Meyer Kinon Superior 50mm f/1.8 projector lens
+supercin      | ~Petzval and Projection > Projector Lenses/50mm f1.4 Supercin | Photo | petzval   | turn=15 lean=-32 cat=0.6 vig=0.4 size=1.3 rim=0 soft=6 field=5 stops=none contrast=-0.036 | Supercin 50mm f/1.4 projector lens
+cinestar      | ~Petzval and Projection > Projector Lenses/110mm f2 Berthiot Cinestar | Photo | petzval   | turn=20 lean=-40 field=8 soft=4.5 rim=-0.25 size=1.4 veil=0.1 ghosts=6 ggain=1.2 vig=0.8 stops=none | Benoist Berthiot Cinestar 110mm f/2 projector lens
+ko90          | ~Petzval and Projection > Projector Lenses/90mm f1.9 LOMO KO-90 | Photo | petzval   | turn=18 lean=-36 field=9 contrast=-0.06 veil=0.07 vcol=FFE8F0 ghosts=5 ggain=1 gcol=FFB8D0 vig=0.7 size=1.35 stops=none yellow=0.01 | LOMO KO-90 90mm f/1.9 projector lens
+pentaconav    | ~Petzval and Projection > Projector Lenses/80mm f2.8 Pentacon AV | Photo | triplet   | blades=0 round=1 rim=0.95 size=1.2 soft=5 swirl=0.45 stops=none | Pentacon AV 80mm f/2.8 projector lens
+
+# ---- More vintage photo
+takumar24     | ~Pentax > Super-Takumar/24mm f3.5 | Photo | gauss | size=0.42 blades=5 round=0.2 rim=0.55 k1=0.075 soft=6 vig=0.95 ghosts=6 ggain=0.8 glow=0.08 stops=f3.5,4-16 yellow=0.13 | https://www.35mmc.com/05/07/2019/asahi-pentax-24mm-f-3-5-super-multi-coated-takumar-review/
+takumar28     | ~Pentax > Super-Takumar/28mm f3.5 | Photo | gauss | size=0.45 blades=5 round=0.2 rim=0.5 k1=0.055 k2=-0.015 soft=6.6 coma=3.5 vig=1.05 veil=0.03 glow=0.09 halo=0.35 hrad=0.2 hcol=FFD0A0 stops=f3.5,4-16 yellow=0.07 contrast=-0.006 | https://phillipreeve.net/blog/review-super-multi-coated-takumar-28mm-f-3-5/
+takumar35f35  | ~Pentax > Super-Takumar/35mm f3.5 | Photo | gauss | size=0.5 blades=5 round=0.25 rim=0.35 k1=0.02 soft=4.5 vig=0.65 contrast=-0.02 glow=0.08 stops=f3.5,4-16 yellow=0.1 | https://www.pentaxforums.com/lensreviews/S-M-C-Super-Auto-Takumar-35mm-F3.5.html
+takumar35     | ~Pentax > Super-Takumar/35mm f2 | Photo | thorium | size=0.85 rim=0.5 onion=0.2 glow=0.2 k1=0.035 soft=6.5 field=2.5 coma=4 astig=0.9 ca=1.8 contrast=-0.04 veil=0.055 ghosts=6 ggain=0.9 stops=f2-16 yellow=0.18 | https://www.pentaxforums.com/lensreviews/S-M-C-Super-Takumar-35mm-F2.html
+takumar508    | ~Pentax > Super-Takumar/50mm f1.4 (8-element) | Photo | gauss | size=1.2 blades=6 round=0.5 glow=0.18 rim=0.35 coma=3 contrast=-0.024 ggain=0.7 gcol=FFC078 stops=f1.4-16 yellow=0.05 | https://cjo.info/outlandish-lenses/classic-lenses/super-takumar-50mm-f1.4-8-elements
+takumar85     | ~Pentax > Super-Takumar/85mm f1.9 | Photo | gauss | size=1.35 blades=6 round=0.1 rim=-0.2 glow=0.27 gsize=0.3 loca=0.2 vig=0.5 soft=2.5 contrast=-0.02 k1=0 stops=f1.9,2.8-22 yellow=0.2 | https://www.pentaxforums.com/lensreviews/Super-Multi-Coated-TAKUMAR-Super-Takumar-85mm-F1.9.html
+takumar105    | ~Pentax > Super-Takumar/105mm f2.8 | Photo | gauss | size=1.3 blades=6 round=0.3 rim=0.75 swirl=0.05 cat=0.15 soft=5.5 loca=0.35 vig=0.4 contrast=-0.048 glow=0.14 k1=-0.01 stops=f2.8-22 yellow=0.03 | https://opticallimits.com/vintage/vintage-lens-test-asahi-pentax-smc-takumar-105mm-f-2-8/
+takumar135    | ~Pentax > Super-Takumar/135mm f3.5 | Photo | sonnar | size=1.3 blades=6 round=0.8 rim=-0.3 swirl=0 cat=0.2 soft=1.5 vig=0.3 veil=0.05 contrast=-0.028 ghosts=5 ggain=0.8 glow=0.1 k1=-0.01 stops=f3.5,4-22 | https://www.pentaxforums.com/lensreviews/S-M-C-Super-Takumar-135mm-F3.5.html
+takumar200    | ~Pentax > Super-Takumar/200mm f4 | Photo | sonnar | size=1.6 blades=8 round=0.6 rim=-0.35 swirl=0 cat=0.15 soft=1 coma=0.5 loca=0.35 vig=0.25 glow=0.09 k1=-0.01 stops=f4-22 yellow=0.2 | https://www.pentaxforums.com/lensreviews/S-M-C-Super-Takumar-200mm-F4.html
+rokkor28      | Minolta > Rokkor/28mm f2 | Photo | gauss | size=0.7 blades=7 round=0.4 rim=0.55 k1=0.045 vig=1 contrast=-0.036 glow=0.15 soft=5 coma=4 stops=f2-22 yellow=0.02 green=-0.015 | https://phillipreeve.net/blog/manual-minolta-lens-ratings/
+rokkor35      | Minolta > Rokkor/35mm f1.8 | Photo | gauss | size=0.9 blades=6 round=0.4 rim=0.1 glow=0.23 k1=0.008 vig=1.45 vigp=1.5 soft=6 contrast=-0.04 veil=0.045 ghosts=6 ggain=0.8 gcol=80FFB0 swirl=0.45 stops=f1.8,2.8-22 yellow=0.03 green=-0.03 | https://phillipreeve.net/blog/review-minolta-mc-rokkor-35mm-11-8/
+rokkor50      | Minolta > Rokkor/50mm f1.4 | Photo | gauss | size=1.2 blades=6 round=0.5 rim=0.7 cat=0.85 glow=0.17 vig=1 soft=5.5 loca=0.28 veil=0.065 contrast=-0.048 ghosts=7 ggain=0.9 gcol=88FFB8 k1=0.02 stops=f1.4-16 yellow=0.03 green=-0.02 | https://phillipreeve.net/blog/review-minolta-mc-rokkor-50mm-11-4/
+rokkor55      | Minolta > Rokkor/55mm f1.7 | Photo | gauss | size=1.1 blades=6 round=0.5 rim=0.4 coma=5.5 soft=4.5 veil=0.055 ghosts=6 ggain=0.8 gcol=90FFC0 vig=0.6 k1=0.005 ca=0.3 glow=0.1 stops=f1.7,2.8-16 yellow=0.035 green=-0.025 contrast=-0.012 | https://phillipreeve.net/blog/minolta-mc-rokkor-11-7-55mm-review/
+rokkor58f14   | Minolta > Rokkor/58mm f1.4 | Photo | gauss | size=1.3 blades=6 round=0.35 rim=0.95 loca=0.4 contrast=-0.06 glow=0.24 vig=0.75 soft=4 veil=0.045 gcol=A8FFC8 stops=f1.4-16 yellow=0.03 green=0.015 | https://opticallimits.com/vintage/vintage-lens-test-minolta-mc-rokkor-pf-58mm-f-1-4
+rokkor85      | Minolta > Rokkor/85mm f1.7 | Photo | gauss | size=1.55 blades=6 round=0.85 rim=-0.35 swirl=0.6 glow=0.19 soft=4 vig=0.75 veil=0.06 contrast=-0.04 loca=0.25 ghosts=5 ggain=0.8 gcol=A0FFC4 k1=0 stops=f1.7,2.8-22 yellow=0.04 green=-0.025 | https://casualphotophile.com/2020/03/26/minolta-mc-rokkor-x-85mm-f-1-7-fast-prime-portrait-lens-review/
+rokkor100     | Minolta > Rokkor/100mm f2.5 | Photo | sonnar | size=1.4 blades=6 round=0.2 rim=-0.5 cat=0.5 loca=0.4 veil=0.065 contrast=-0.04 vig=0.6 soft=2 glow=0.15 k1=0 stops=f2.5,4-22 yellow=0.05 green=-0.015 | https://opticallimits.com/vintage/vintage-lens-test-minolta-mc-rokkor-pf-100mm-f-2-5/
+rokkor135     | Minolta > Rokkor/135mm f2.8 | Photo | sonnar | size=1.55 blades=6 round=0.4 rim=0 swirl=0 cat=0.35 glow=0.08 soft=1.5 ca=1.3 vig=0.4 veil=0.03 k1=0 stops=f2.8-22 | https://minolta.su/minolta-mc-rokkor-pf-135mm-f2-8-mc2/
+fl50          | Canon > FL/50mm f1.4 | Photo | gauss | size=1.2 blades=8 round=0.4 rim=0.3 glow=0.27 gsize=0.4 contrast=-0.052 veil=0.03 coma=3 ghosts=3 ggain=0.4 stops=f1.4-16 yellow=0.09 | https://lenslegend.com/canon-fl-50mm-f1-4-review/
+fl55          | Canon > FL/55mm f1.2 | Photo | fastgauss | size=1.45 blades=8 round=0.75 rim=-0.35 glow=0.34 loca=0.38 contrast=-0.048 veil=0.05 ghosts=7 ggain=1 gcol=D090FF stops=f1.2,2-16 yellow=0.13 | https://www.vintagelensesforvideo.com/canon-fl-55mm/
+fl58          | Canon > FL/58mm f1.2 | Photo | fastgauss | size=1.5 blades=8 round=0.3 rim=-0.1 swirl=0.6 glow=0.38 gsize=0.45 contrast=-0.068 veil=0.085 coma=6 ghosts=8 ggain=1.1 gcol=FFC080 stops=f1.2,2-16 yellow=0.16 | https://lenslegend.com/canon-fl-58mm-f1-2-review/
+hexanon40     | Konica > Hexanon/40mm f1.8 | Photo | tessar | size=0.85 blades=6 round=0.4 rim=0.25 coma=8 astig=1.4 vig=1 soft=5.5 veil=0.08 contrast=-0.052 ghosts=7 ggain=1 glow=0.15 k1=0.015 ca=0.4 stops=f1.8,2.8-22 | https://phillipreeve.net/blog/konica-hexanon-ar-40mm-f1-8
+hexanon50     | Konica > Hexanon/50mm f1.4 | Photo | gauss | size=1.2 blades=6 round=0.5 rim=0.2 glow=0.14 contrast=-0.016 coma=3 vig=0.6 stops=f1.4-16 | https://www.dpreview.com/forums/post/61458914
+hexanon57     | Konica > Hexanon/57mm f1.2 | Photo | fastgauss | size=1.5 blades=6 round=0.6 shape=bean rim=-0.25 glow=0.3 gsize=0.4 coma=5 gcol=FF9A70 contrast=-0.032 stops=f1.2,2-16 yellow=0.19 | https://lenslegend.com/konica-hexanon-ar-57mm-f1-2-lens-review/
+yashinon12    | ~Yashica > Tomioka 55mm f1.2 | Photo | fastgauss | size=1.45 blades=9 round=0.5 rim=0.4 glow=0.3 contrast=-0.056 veil=0.05 onion=0.15 stops=f1.2,2-16 yellow=0.3 | https://jonasraskphotography.com/2015/02/10/rikenon-55mm-f1-2-review/
+yashinonds    | Yashica > Yashinon-DS 50mm f1.7 | Photo | gauss | size=1.05 blades=6 round=0.2 rim=0.5 contrast=0.008 glow=0.1 stops=f1.7,2.8-16 yellow=-0.03 | https://mflenses.com/yashica-auto-yashinon-ds-50mm-m42-lens-review/
+yashicaml50   | Yashica > ML 50mm f1.4 | Photo | gauss | size=1.2 blades=8 round=0.5 rim=0.25 coma=8.5 soft=5.5 vig=1.4 k1=0.035 glow=0.14 stops=f1.4-16 | https://minolta.su/yashica-ml-50mm-f1-4/
+sekor55       | Mamiya > Sekor 55mm f1.4 | Photo | thorium | size=1.25 blades=6 round=0.3 rim=-0.3 glow=0.15 contrast=-0.02 veil=0.05 ghosts=7 ggain=1 gcol=FFC060 stops=f1.4-16 yellow=0.2 | https://www.pentaxforums.com/userreviews/mamiya-sekor-55mm-f-1-4.html
+topcor58      | Topcon > RE Auto-Topcor 58mm f1.4 | Photo | gauss | size=1.3 blades=6 round=0.4 rim=0.5 glow=0.24 swirl=0.5 coma=3.5 contrast=-0.024 stops=f1.4-16 yellow=0.09 | https://www.fredmiranda.com/forum/topic/1954713
+fujinon50     | Fujifilm > EBC Fujinon 50mm f1.4 | Photo | gauss | size=1.2 blades=6 round=0.4 rim=0.15 glow=0.15 veil=0.012 ggain=0.3 contrast=-0.008 gcol=80FFC0 stops=f1.4-16 yellow=0.28 | https://forum.mflenses.com/ebc-fujinon-1-4-50-t65643.html
+nikkoro35     | Nikon > Nikkor/35mm f2 | Photo | gauss | size=0.85 blades=7 round=0.7 rim=0.2 k1=0.04 vig=0.85 soft=4 contrast=0.008 ghosts=6 ggain=0.8 gcol=FFB870 glow=0.12 stops=f2-16 yellow=0.03 | https://casualphotophile.com/2017/06/19/nikon-nikkor-o-35mm-f2-pre-ai-lens-review/
+nikkors50     | Nikon > Nikkor/50mm f1.4 | Photo | fastgauss | size=1.25 blades=10 round=0.8 rim=0.75 glow=0.36 gsize=0.4 vig=1.5 soft=5 contrast=-0.056 veil=0.07 ghosts=8 ggain=1.2 k1=-0.005 stops=f1.4-16 yellow=0.02 | https://phillipreeve.net/blog/review-nikon-nikkor-s-50mm-1-4/
+nikkorh85     | Nikon > Nikkor/85mm f1.8 | Photo | gauss | size=1.5 blades=6 round=0.3 rim=-0.1 glow=0.16 soft=4.5 ghosts=7 ggain=1 contrast=0.008 k1=0 stops=f1.8,2.8-22 yellow=0.17 | https://casualphotophile.com/2024/11/07/nikon-nikkor-h-auto-85mm-f-1-8-1964-1977-lens-review/
+nikkorp105    | Nikon > Nikkor/105mm f2.5 | Photo | sonnar | size=1.4 blades=6 round=0.4 rim=-0.5 glow=0.13 vig=0.6 soft=1.2 contrast=0 swirl=0 k1=0 stops=f2.5,4-22 yellow=0.08 | https://www.bhphotovideo.com/explora/node/98561
+zuiko35       | Olympus > Zuiko/35mm f2 | Photo | gauss | size=0.85 blades=8 round=0.4 rim=0.55 glow=0.15 vig=0.9 contrast=-0.024 k1=0.03 stops=f2-16 yellow=0.03 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko28       | Olympus > Zuiko/28mm f2 | Photo | gauss | size=0.7 blades=8 round=0.4 rim=0.95 vig=0.95 ggain=0.3 k1=0.04 soft=3.5 stops=f2-16 yellow=0.03 contrast=-0.02 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko14       | Olympus > Zuiko/50mm f1.4 | Photo | gauss | size=1.2 blades=8 round=0.4 rim=0.15 loca=0.06 glow=0.17 vig=0.7 stops=f1.4-16 yellow=0.015 contrast=-0.02 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko18       | Olympus > Zuiko/50mm f1.8 | Photo | gauss | size=1.05 blades=6 round=0.3 rim=0.55 coma=6 soft=7 vig=1.1 veil=0.055 ghosts=6 ggain=0.9 k1=0.025 glow=0.1 loca=0.04 stops=f1.8,2.8-16 yellow=0.025 contrast=-0.024 | https://phillipreeve.net/blog/review-olympus-f-zuiko-auto-s-1-8-50/
+zuiko85       | Olympus > Zuiko/85mm f2 | Photo | sonnar | size=1.35 blades=8 round=0.5 rim=-0.35 contrast=-0.02 glow=0.14 soft=2 k1=0 stops=f2-16 yellow=0.045 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+petri55       | ~Petri > Petri 55mm f1.8 | Photo | gauss | size=1.1 blades=6 round=0.2 rim=0.45 swirl=0.45 glow=0.2 soft=4 contrast=-0.032 veil=0.04 k1=0.003 stops=f1.8,2-16 | https://marcoaries.blogspot.com/2021/05/petri-55mm-f18-that-old-brand-you-might.html
+septon        | Voigtlander > Septon 50mm f2 | Photo | gauss | size=1 blades=5 round=0.1 rim=0.4 contrast=0.02 veil=0.02 ghosts=5 ggain=0.8 glow=0.07 swirl=0.25 stops=f2-22 yellow=-0.01 | https://lenslegend.com/voigtlander-septon-50mm-f2-lens-review/
+ultron50      | ~Zeiss > Zeiss Ultron 50mm f1.8 | Photo | biotar | size=1.1 blades=5 round=0.15 swirl=0.6 rim=0.4 glow=0.17 contrast=-0.032 veil=0.07 ghosts=7 ggain=1 halo=0 rainbow=0.2 stops=f1.8,2-16 yellow=0.07 | https://lenslegend.com/carl-zeiss-ultron-50mm-f1-8-lens-review/
+ang35r1       | Angenieux > 35mm f2.5 Retrofocus R1 | Photo | oldcine | size=0.7 blades=9 round=0.8 rim=0.1 glow=0.24 gsize=0.5 veil=0.09 contrast=-0.072 soft=5.5 k1=0.04 vig=0.8 ghosts=5 ggain=0.9 stops=f2.5,2.8-22 yellow=0.09 | https://forum.mflenses.com/angenieux-35mm-f2-5-retrofocus-type-r1-on-nex-5n-t64414.html
+ang90p1       | Angenieux > 90mm f1.8 P1 | Photo | sonnar | size=1.55 blades=12 round=1 rim=-0.7 glow=0.28 gsize=0.4 contrast=-0.04 veil=0.04 swirl=0.1 stops=f1.8,2-22 yellow=0.11 | https://jerrybeiphotography.squarespace.com/reviews/tag/P1
+enna28        | Enna > Ultra-Lithagon 28mm f3.5 | Photo | oldcine | size=0.45 blades=10 round=0.9 rim=0 k1=0.05 vig=0.3 veil=0.065 contrast=-0.032 ghosts=6 ggain=0.9 stops=f3.5,4-22 yellow=0.05 | https://casualphotophile.com/2020/12/18/enna-werk-ultra-lithagon-28mm-lens-review/
+orestor135    | Meyer > Orestor 135mm f2.8 | Photo | sonnar | size=1.6 blades=15 round=1 rim=-0.55 swirl=0.05 cat=0.25 glow=0.15 vig=0.3 contrast=-0.028 k1=0 stops=f2.8-32 yellow=0.06 | https://forum.mflenses.com/pentacon-135-2-8-bokeh-monster-t39097.html
+pentacon135   | ~Pentacon > Pentacon/135mm f2.8 | Photo | sonnar | size=1.6 blades=6 round=0.3 rim=-0.5 swirl=0 cat=0.25 glow=0.12 vig=0.3 contrast=-0.012 k1=0 stops=f2.8-32 | https://forum.mflenses.com/pentacon-135-2-8-bokeh-monster-t39097.html
+sonnar135     | Zeiss Jena > Sonnar/135mm f3.5 | Photo | sonnar | size=1.35 blades=6 round=0.6 rim=-0.4 swirl=0 cat=0.3 coma=0.5 soft=2.5 vig=0.45 veil=0.07 ghosts=6 ggain=1 contrast=-0.02 glow=0.09 k1=-0.015 stops=f3.5,4-22 yellow=0.06 | https://phillipreeve.net/blog/review-carl-zeiss-jena-sonnar-135mm-f-3-5/
+pancolar80    | Zeiss Jena > Pancolar/80mm f1.8 | Photo | gauss | size=1.5 blades=8 round=0.4 rim=0.45 contrast=0.02 veil=0.012 ggain=0.3 glow=0.1 soft=1.5 k1=0 stops=f1.8,2-22 yellow=0.1 green=0.02 | https://mflenses.com/pancolar-80mm/
+biometar80    | Zeiss Jena > Biometar 80mm f2.8 | Photo | biotar | size=1.2 blades=8 round=0.6 swirl=0.5 rim=-0.2 glow=0.13 vig=0.45 soft=2.5 halo=0.2 contrast=-0.02 k1=0 stops=f2.8-22 yellow=0.055 | https://pentaconsix.com/80bmboke.htm
+flektogon20   | Zeiss Jena > Flektogon/20mm f4 | Photo | gauss | size=0.3 blades=6 round=0.3 rim=0.3 k1=0.006 soft=5.5 vig=1.1 glow=0.09 ghosts=6 ggain=0.8 contrast=-0.024 stops=f4-22 | https://mflenses.com/carl-zeiss-jena-flektogon-20mm-f4-lens-review/
+helios81      | ~Soviet > Helios/50mm f2 (81) | Photo | biotar | size=1 blades=6 round=0.2 swirl=0.55 cat=0.6 soft=5.5 field=2 gcol=FFB868 stops=f2-16 | https://allphotolenses.com/lenses/item/c_396.html
+industar50    | ~Soviet > Industar/50mm f3.5 (50-2) | Photo | tessar | size=0.65 blades=7 round=0.5 swirl=0.55 rim=0.45 vig=0.9 contrast=-0.028 stops=f3.5,4-16 yellow=0.07 | https://vintagelensesforvideo.com/industar-50-2-review
+
+# Newer cinema sets. cookeana, dnalf and moviecam are estimated from their makers'
+# descriptions: no charts or designs were found for them.
+masterprime   | Zeiss > Master Prime | Cine | modern | size=1.35 blades=9 round=0.95 contrast=0.02 glow=0.03 veil=0.003 rim=-0.1 cat=0.45 vig=0.3 breathe=0.002 ghosts=2 ggain=0.12 gcol=A8C4FF mm=12,14,16,18,21,25,27,32,35,40,50*,65,75,100,135,150 stops=T1.3-22 yellow=0.01 | https://www.sharegrid.com/lens-sets/arri-zeiss-master-prime
+panchroclassic | Cooke > Panchro Classic | Cine | oldcine | blades=9 round=0.9 glow=0.14 gsize=0.4 veil=0.02 soft=2.4 swirl=0.3 cat=0.55 rim=-0.15 contrast=-0.022 vig=0.45 ghosts=3 ggain=0.35 gcol=FFCB90 yellow=0.12 coats=2 mm=18,21,25,27,32,40,50*,65,75,100,135,152 stops=T2.2/2.2/2.2/2.2/2.2/2.2/2.2/2.4/2.2/2.6/2.8/3-22 | https://cookeoptics.com/wp-content/uploads/2021/12/PANCHRO_Specs.pdf
+cookes4       | Cooke > S4 | Cine | modern | blades=8 round=0.25 size=1.05 contrast=0.004 glow=0.07 rim=-0.22 cat=0.35 soft=1.2 vig=0.3 breathe=0.01 ghosts=3 ggain=0.25 gcol=FFD49C yellow=0.075 mm=12,14,16,18,21,25,27,32,35,40,50*,65,75,100,135,150 stops=T2-22 | https://www.panavision.com/camera-and-optics/optics/product-detail/coc-s4-i
+cookes7       | Cooke > S7 | Cine | modern | blades=9 round=0.9 size=1.4 contrast=0.006 glow=0.06 rim=-0.25 cat=0.4 soft=1 vig=0.35 breathe=0.008 ghosts=3 ggain=0.22 gcol=FFD8A8 yellow=0.065 mm=16,18,21,25,27,32,40,50*,65,75,100,135 stops=T2-22 | https://www.sharegrid.com/lens-sets/cooke-s7-i
+summiluxc     | Leica > Summilux-C | Cine | modern | size=1.1 blades=11 round=0.95 contrast=0.004 glow=0.06 veil=0.005 rim=-0.25 breathe=0.002 ghosts=3 ggain=0.2 gcol=FFDCB8 yellow=0.035 mm=16,18,21,25,29,35,40*,50,65,75,100,135 stops=T1.4-22 | https://www.keslowcamera.com/gear/leitz-summilux-c-primes/
+signature     | ARRI > Signature Prime | Cine | modern | size=1.6 blades=11 round=1 contrast=0.008 glow=0.07 gsize=0.45 rim=-0.5 cat=0.75 soft=0.7 k1=0.002 vig=0.35 breathe=0 ghosts=2 ggain=0.18 gcol=FFD8B0 yellow=0.05 mm=12,15,18,21,25,29,35,40,47*,58,75,95,125,150,200,280 stops=T1.8/1.8/1.8/1.8/1.8/1.8/1.8/1.8/1.8/1.8/1.8/1.8/1.8/1.8/2.5/2.8-22 | https://www.sharegrid.com/lens-sets/arri-signature
+dnalf         | ARRI > DNA LF | Cine | oldcine | size=1.6 blades=15 round=1 swirl=0.6 cat=0.9 rim=0 glow=0.17 gsize=0.45 veil=0.025 soft=3 contrast=-0.028 vig=0.6 ghosts=4 ggain=0.5 gcol=FFD0A0 yellow=0.08 coats=2 mm=16,21,25,29,35,40,50*,75,85,100,135 stops=T2/2/1.5/2/2/2/1.5/1.5/1.5/2/2-22 | https://www.arrirental.com/en/lenses/exclusive-lenses/dna-lf
+moviecam      | ARRI > Moviecam | Cine | oldcine | size=1.45 blades=12 round=0.9 swirl=0.25 cat=0.65 rim=0.05 glow=0.17 gsize=0.4 veil=0.03 soft=2.8 contrast=-0.028 vig=0.55 ghosts=5 ggain=0.6 gcol=FFC078 yellow=0.12 coats=2 mm=16,20,24,28,35,40,50*,60,85,100,135,180 stops=T2/2/2/2/2/2/2/1.5/2/2.8/2.8/2.8-22 | https://www.arrirental.com/en/lenses/exclusive-lenses/moviecam
+
+# Newer anamorphics
+orion         | Atlas > Orion | Anamorphic | newscope | blades=14 round=1 scol=4C58FF streak=0.9 slen=0.9 gcol=FFBC74 ghosts=6 ggain=0.7 soft=3.4 field=1.6 k1=0.035 breathe=0.025 contrast=-0.008 glow=0.11 veil=0.018 rim=0.2 cut=0.7 yellow=0.01 mm=18,21,25,28,32,40,50*,65,80,100,135,200 stops=T2/2/2/2/2/2/2/2/2/2/2.2/3.2-22 | https://www.sharegrid.com/learn/lens-sets/atlas-lens-co-orion-series-anamorphic
+cookeana      | Cooke > Anamorphic | Anamorphic | newscope | scol=5A92FF streak=0.45 slen=0.65 k1=0.075 bow=0.035 soft=3.2 breathe=0.07 contrast=0.008 glow=0.07 gcol=FFCF98 ghosts=3 ggain=0.3 rim=0.3 flat=0.06 loca=0.18 yellow=0.09 mm=25,32,40,50*,65,75,100,135,180,300 stops=T2.3/2.3/2.3/2.3/2.6/2.3/2.3/2.3/2.8/3.5-22 | https://cookeoptics.com/wp-content/uploads/2022/10/COOKE_Anamorphic-i-S35_Specification_110222.pdf
+
+# Mirror lenses: rings for discs, no colour fringes, flat contrast, no iris
+reflexc       | Nikon > Reflex-Nikkor/500mm f8 C | Photo | mirror | hole=0.43 | US 3,632,190
+reflex5       | Nikon > Reflex-Nikkor/500mm f5 | Photo | mirror | size=2.1 hole=0.51 vig=0.9 contrast=-0.052 veil=0.06 glow=0.17 | JP 1964-018719
+reflexnew     | Nikon > Reflex-Nikkor/500mm f8 | Photo | mirror | hole=0.42 contrast=-0.02 veil=0.025 glow=0.09 coats=2 vig=0.6 | US 4,666,259
+reflex1000    | Nikon > Reflex-Nikkor/1000mm f11 | Photo | mirror | size=2.2 hole=0.46 vig=0.55 contrast=-0.044 | US 3,507,556
+fdreflex      | Canon > FD/500mm f8 Reflex | Photo | mirror | hole=0.48 contrast=-0.032 veil=0.03 coats=2 yellow=0.04 | US 4,165,151
+zuikoreflex   | Olympus > Zuiko Telephoto/500mm f8 Reflex | Photo | mirror | hole=0.44 contrast=-0.032 coats=2 | US 4,188,091
+rokkorrf250   | Minolta > Rokkor/250mm f5.6 RF | Photo | mirror | size=1.35 hole=0.45 rim=0.45 vig=0.9 contrast=-0.02 veil=0.03 glow=0.1 | https://blog.kepler1649c.keh.com/?p=47468
+rokkorrf500   | Minolta > Rokkor/500mm f8 RF | Photo | mirror | hole=0.44 vig=0.95 contrast=-0.04 | https://casualphotophile.com/2021/04/21/minolta-rf-500mm-f-8-mirror-lens-review/
+tamronsp500   | Tamron > SP 500mm f8 | Photo | mirror | hole=0.4 rim=0.25 contrast=-0.02 veil=0.03 glow=0.09 | https://forum.mflenses.com/mirror-lens-help-me-to-choose-t74966.html
+mto500        | ~Soviet > MTO/500mm f8 | Photo | mirror | hole=0.42 rim=0.5 contrast=-0.052 veil=0.07 glow=0.19 yellow=0.07 | https://forum.mflenses.com/mirror-lens-help-me-to-choose-t74966.html
+mto1000       | ~Soviet > MTO/1000mm f10 | Photo | mirror | size=2.2 hole=0.44 rim=0.5 contrast=-0.06 veil=0.075 glow=0.2 vig=0.6 yellow=0.07 | https://forum.mflenses.com/mirror-lens-help-me-to-choose-t74966.html
+rubinar500    | ~Soviet > Rubinar 500mm f5.6 | Photo | mirror | size=2 hole=0.48 rim=0.4 contrast=-0.04 veil=0.05 yellow=0.04 | https://www.pentaxforums.com/userreviews/rubinar-500mm-f8-makro.html
+
+# Vivitar Series 1
+viv28         | Vivitar > Series 1/28mm f1.9 | Photo | gauss | size=0.75 blades=6 round=0.4 rim=0.5 swirl=0.45 glow=0.24 vig=1.2 soft=5.5 field=2.4 coma=4.5 k1=0.04 contrast=-0.04 veil=0.035 ghosts=6 ggain=0.8 gcol=FFB870 stops=f1.9,2.8-16 yellow=0.09 coats=3 | https://www.photrio.com/forum/threads/vivitar-series-1-lens-opinions.29499/page-2
+viv90         | Vivitar > Series 1/90mm f2.5 Macro | Photo | gauss | size=1.3 blades=8 round=0.6 rim=-0.4 swirl=0.05 cat=0.35 glow=0.07 soft=0.8 field=0.3 coma=0.5 loca=0.2 vig=0.4 k1=0 contrast=0.014 veil=0.012 ghosts=3 ggain=0.35 gcol=B8FFC8 stops=f2.5,4-22 yellow=0.04 coats=3 | https://makingnottaking.blogspot.com/2009/10/vivitar-series-1-90mm-f25-vmc-12-bokina.html?m=1
+viv135        | Vivitar > Series 1/135mm f2.3 | Photo | sonnar | size=1.7 blades=8 round=0.5 rim=-0.3 glow=0.17 vig=0.5 contrast=-0.012 ghosts=4 ggain=0.25 gcol=FFC088 stops=f2.3,2.8-22 yellow=0.06 | GB 1,408,910
+viv200        | Vivitar > Series 1/200mm f3 | Photo | sonnar | size=1.85 blades=8 round=0.5 rim=-0.2 swirl=0 cat=0.35 glow=0.15 vig=0.4 soft=1.6 coma=1 ca=1.5 k1=-0.006 contrast=-0.012 ghosts=4 ggain=0.6 gcol=FFC088 stops=f3,4-22 yellow=0.06 coats=3 | https://www.photrio.com/forum/threads/vivitar-series-1-lens-opinions.29499/page-2
+viv35z        | Vivitar > Series 1/35mm f2.8 (35-85) | Photo | zoom | size=0.7 blades=6 round=0.3 rim=0.75 glow=0.15 veil=0.045 contrast=-0.032 k1=0.045 soft=4 ghosts=7 ggain=0.9 gcol=FFB060 stops=f2.8-16 yellow=0.08 coats=5 | https://www.photrio.com/forum/threads/vivitar-series-1-lens-opinions.29499/page-2
+viv85z        | Vivitar > Series 1/85mm f2.8 (35-85) | Photo | zoom | size=1.2 blades=6 round=0.3 rim=-0.35 glow=0.2 veil=0.045 contrast=-0.04 k1=-0.01 k2=0 soft=4 ghosts=7 ggain=0.9 gcol=FFB060 stops=f2.8-16 yellow=0.08 coats=5 | https://www.photrio.com/forum/threads/vivitar-series-1-lens-opinions.29499/page-2
+viv70z        | Vivitar > Series 1/70mm f3.5 (70-210) | Photo | zoom | size=0.95 blades=8 round=0.4 rim=0.6 glow=0.13 veil=0.045 contrast=-0.028 ghosts=7 ggain=0.8 gcol=A8E0B8 stops=f3.5,5.6-22 yellow=0.06 | https://www.pentaxforums.com/userreviews/vivitar-series-1-70-210mm-f-3-5-version1.html
+viv210z       | Vivitar > Series 1/210mm f3.5 (70-210) | Photo | zoom | size=1.7 blades=8 round=0.4 rim=0.1 glow=0.17 veil=0.05 contrast=-0.036 ghosts=7 ggain=0.8 gcol=A8E0B8 stops=f3.5,5.6-22 yellow=0.06 | https://www.pentaxforums.com/userreviews/vivitar-series-1-70-210mm-f-3-5-version1.html
+viv450        | Vivitar > Series 1/450mm f4.5 Solid Mirror | Photo | mirror | size=2.1 hole=0.5 contrast=-0.028 veil=0.03 glow=0.11 coats=2 | US 4,523,816
+
+# The rest of the Canon FD set
+fd14          | Canon > FD/14mm f2.8 L | Photo | gauss | size=0.37 blades=5 round=0.2 k1=0.02 k2=0 vig=1.6 vigp=1.7 glow=0.08 contrast=0.008 veil=0.015 ghosts=6 ggain=0.6 gcol=C8B0FF stops=f2.8-22 yellow=0.02 green=0.01 | JP 1982-064716
+fd17          | Canon > FD/17mm f4 | Photo | gauss | size=0.33 blades=5 round=0.2 k1=0.05 k2=-0.01 vig=1.4 vigp=1.7 glow=0.08 contrast=0 veil=0.02 ghosts=6 ggain=0.6 gcol=FFC090 stops=f4-22 yellow=0.015 green=0.012 | US 3,748,021
+fd24l         | Canon > FD/24mm f1.4 S.S.C. Aspherical | Photo | fastgauss | size=0.77 blades=8 round=0.4 glow=0.18 contrast=-0.004 ghosts=6 ggain=0.6 gcol=FFC090 stops=f1.4-16 yellow=0.09 | US 3,992,085
+fd24          | Canon > FD/24mm f2.8 S.S.C. | Photo | gauss | size=0.5 blades=6 round=0.3 glow=0.09 contrast=0.004 veil=0.018 ghosts=6 ggain=0.5 gcol=FFC090 stops=f2.8-22 yellow=0.01 green=0.01 | US 3,748,021
+fd28          | Canon > FD/28mm f2.8 S.C. | Photo | gauss | size=0.56 blades=5 round=0.2 glow=0.09 contrast=0 ghosts=5 ggain=0.45 gcol=FFC898 stops=f2.8-22 yellow=0.012 green=0.008 | US 4,046,459
+fd35          | Canon > FD/35mm f2 S.S.C. | Photo | thorium | size=0.85 blades=8 round=0.4 glow=0.13 contrast=-0.004 veil=0.02 ghosts=5 ggain=0.5 gcol=FFBC78 stops=f2-16 yellow=0.22 | US 3,748,022, the early one with thorium glass
+fd50l         | Canon > FD/50mm f1.2 L | Photo | fastgauss | size=1.4 blades=8 round=0.5 glow=0.2 contrast=0.004 veil=0.018 ghosts=5 ggain=0.5 gcol=C8B0FF stops=f1.2,2-16 yellow=0.005 green=0.01 | US 4,364,644
+fd5018        | Canon > FD/50mm f1.8 S.C. | Photo | gauss | size=1.05 blades=6 round=0.2 rim=0.3 glow=0.12 contrast=-0.032 ghosts=5 ggain=0.5 gcol=FFC898 stops=f1.8,2.8-22 yellow=0 green=0.005 | JP 1988-081312
+fd85          | Canon > FD/85mm f1.2 S.S.C. Aspherical | Photo | fastgauss | size=1.85 blades=8 round=0.5 rim=-0.45 cat=0.95 glow=0.2 vig=0.75 soft=1.6 field=0.8 coma=1.5 loca=0.35 k1=0 contrast=0 ghosts=4 ggain=0.5 gcol=FFC898 stops=f1.2,2-16 yellow=0.08 coats=3 | Canon FD 85mm f/1.2 S.S.C. Aspherical
+nfd100        | Canon > FD/100mm f2 New | Photo | gauss | size=1.5 blades=8 round=0.4 glow=0.11 contrast=0.004 veil=0.015 ghosts=4 ggain=0.4 gcol=C8B0FF stops=f2-32 yellow=0.012 green=0.012 | JP 1978-133028
+nfd135        | Canon > FD/135mm f2 New | Photo | sonnar | size=1.8 blades=8 round=0.5 rim=-0.35 cat=0.55 swirl=0 glow=0.13 vig=0.5 soft=1 coma=0.8 ca=0.8 k1=-0.004 loca=0.25 contrast=0.004 ghosts=4 ggain=0.4 gcol=C8B0FF stops=f2-32 yellow=0.04 coats=3 | Canon New FD 135mm f/2
+fd300         | Canon > FD/300mm f2.8 S.S.C. Fluorite | Photo | gauss | size=2.2 blades=8 round=0.6 glow=0.08 contrast=0.008 veil=0.02 ghosts=3 ggain=0.35 gcol=FFC898 stops=f2.8-22 yellow=0.005 green=0.014 | US 3,868,174
+
+# The rest of the Olympus OM set
+zuiko18w      | Olympus > Zuiko/18mm f3.5 | Photo | gauss | size=0.38 blades=6 round=0.3 glow=0.09 contrast=-0.008 veil=0.025 ghosts=6 ggain=0.6 gcol=FFB870 stops=f3.5,5.6-16 yellow=0.025 green=0.01 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko21f2     | Olympus > Zuiko/21mm f2 | Photo | gauss | size=0.57 blades=8 round=0.4 glow=0.14 contrast=-0.012 veil=0.025 ghosts=7 ggain=0.6 gcol=FFB870 stops=f2-16 yellow=0.035 green=0.01 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko21       | Olympus > Zuiko/21mm f3.5 | Photo | gauss | size=0.41 blades=6 round=0.3 glow=0.08 contrast=0 ghosts=5 ggain=0.5 gcol=FFC080 stops=f3.5,5.6-16 yellow=0.02 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko24f2     | Olympus > Zuiko/24mm f2 | Photo | gauss | size=0.62 blades=8 round=0.4 glow=0.13 contrast=-0.012 veil=0.025 ghosts=7 ggain=0.6 gcol=FFB870 stops=f2-16 yellow=0.03 green=0.01 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko24       | Olympus > Zuiko/24mm f2.8 | Photo | gauss | size=0.5 blades=6 round=0.3 glow=0.08 contrast=-0.004 ghosts=5 ggain=0.5 gcol=FFC080 stops=f2.8-16 yellow=0.02 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko28s      | Olympus > Zuiko/28mm f3.5 | Photo | gauss | size=0.49 blades=6 round=0.3 glow=0.07 contrast=0.002 ghosts=4 ggain=0.4 gcol=FFC080 stops=f3.5,5.6-16 yellow=0.025 | https://phillipreeve.net/blog/guide-to-classic-olympus-om-zuiko-lenses-on-film-and-sony-full-frame/
+zuiko50m      | Olympus > Zuiko/50mm f3.5 Macro | Photo | gauss | size=0.7 blades=6 round=0.3 glow=0.05 contrast=0.004 ghosts=3 ggain=0.35 gcol=FFC080 stops=f3.5,5.6-22 yellow=0.015 | US 3,884,557
+zuiko100f2    | Olympus > Zuiko Telephoto/100mm f2 | Photo | gauss | size=1.5 blades=8 round=0.6 glow=0.08 contrast=0.008 veil=0.015 ghosts=4 ggain=0.4 gcol=C8E0B8 stops=f2-22 yellow=0.02 green=0.01 | US 4,435,049
+zuiko100      | Olympus > Zuiko Telephoto/100mm f2.8 | Photo | gauss | size=1.2 blades=8 round=0.4 glow=0.08 contrast=0 ghosts=3 ggain=0.4 gcol=FFC080 stops=f2.8-22 yellow=0.03 | US 3,749,478
+zuiko135      | Olympus > Zuiko Telephoto/135mm f3.5 | Photo | gauss | size=1.25 blades=8 round=0.4 glow=0.08 contrast=-0.02 ghosts=3 ggain=0.4 gcol=FFC080 stops=f3.5,5.6-22 yellow=0.02 | US 3,838,911
+zuiko200      | Olympus > Zuiko Telephoto/200mm f5 | Photo | gauss | size=1.3 blades=8 round=0.4 glow=0.08 contrast=-0.008 ghosts=3 ggain=0.35 gcol=FFC080 stops=f5,8-32 yellow=0.035 | US 3,804,494
+zuiko300      | Olympus > Zuiko Telephoto/300mm f4.5 | Photo | gauss | size=1.8 blades=8 round=0.4 glow=0.09 contrast=-0.008 ghosts=3 ggain=0.35 gcol=FFC080 stops=f4.5,5.6-32 yellow=0.03 | US 3,819,253
+
+# Nikon AI-S and other fast glass of the seventies and eighties
+nikkor24      | Nikon > Nikkor/24mm f2 | Photo | gauss | size=0.62 blades=7 round=0.25 glow=0.14 contrast=-0.04 veil=0.02 ghosts=7 ggain=0.6 gcol=FFC080 stops=f2-22 yellow=0.03 green=-0.03 | US 4,163,603
+nikkor35f14   | Nikon > Nikkor/35mm f1.4 | Photo | fastgauss | size=0.98 blades=9 round=0.3 glow=0.27 contrast=-0.02 ghosts=6 ggain=0.6 gcol=FFC080 stops=f1.4-22 yellow=0.06 green=-0.03 | US 3,576,360
+nikkor50s     | Nikon > Nikkor/50mm f1.2 | Photo | fastgauss | size=1.4 blades=9 round=0.3 glow=0.29 contrast=-0.02 ghosts=5 ggain=0.5 gcol=FFC080 stops=f1.2,2-16 yellow=0.03 green=-0.03 | US 4,621,909
+nikkor85s     | Nikon > Nikkor/85mm f1.4 | Photo | fastgauss | size=1.7 blades=9 round=0.4 glow=0.16 contrast=-0.004 veil=0.018 ghosts=4 ggain=0.4 gcol=FFC890 stops=f1.4-16 yellow=0.03 green=-0.03 | US 4,396,256
+pentax85      | Pentax > SMC 85mm f1.4 | Photo | fastgauss | size=1.7 blades=8 round=0.4 glow=0.18 contrast=0 veil=0.012 ghosts=3 ggain=0.3 gcol=C8E8C0 stops=f1.4-22 yellow=0.05 | US 4,508,434
+summiluxr     | Leica > Summilux-R 50mm f1.4 | Photo | fastgauss | size=1.2 blades=8 round=0.6 glow=0.2 contrast=-0.012 veil=0.02 ghosts=4 ggain=0.4 gcol=FFC890 stops=f1.4-16 yellow=0.08 | US 3,291,553, the same maker's design of that time
+zuiko50m2     | Olympus > Zuiko/50mm f2 Macro | Photo | gauss | size=0.95 blades=9 round=0.5 glow=0.06 contrast=0.008 veil=0.012 ghosts=3 ggain=0.3 gcol=C8E0B8 stops=f2-16 yellow=0.04 | US 4,708,445
+dream95       | Canon > LTM/50mm f0.95 Dream Lens | Photo | fastgauss | size=1.9 blades=10 round=0.8 rim=0.35 swirl=0.65 cat=1.05 glow=0.44 gsize=0.42 veil=0.055 vig=1.35 soft=5.5 field=2.2 coma=7.5 contrast=-0.064 loca=0.35 ghosts=6 ggain=0.8 gcol=D8B0FF stops=f0.95,1.4-16 yellow=0.1 | Canon 50mm f/0.95 rangefinder lens
+takumar20     | ~Pentax > Super-Takumar/20mm f4.5 | Photo | gauss | size=0.34 blades=6 round=0.2 rim=0.3 k1=0.055 k2=-0.01 vig=1.5 vigp=1.6 soft=5.5 field=3 glow=0.09 contrast=-0.02 veil=0.03 ghosts=6 ggain=0.8 gcol=FFB870 stops=f4.5,5.6-16 yellow=0.08 | Super-Takumar 20mm f/4.5
+mir1sh        | ~Soviet > Mir-1Sh 37mm f2.8 | Photo | biotar | size=0.65 swirl=0.6 k1=0.04 contrast=-0.032 veil=0.035 blades=6 round=0.2 rim=0.4 ghosts=5 ggain=0.6 gcol=C8A0FF stops=f2.8-16 yellow=0.1 green=0.01 coats=4 | Mir-1Sh 37mm f/2.8, a later version for school cameras
+kowaser50     | Kowa > SE-R 50mm f1.9 | Photo | gauss | size=1 blades=5 round=0.1 rim=0.5 swirl=0.4 glow=0.16 soft=3.8 vig=0.75 contrast=-0.032 veil=0.04 ghosts=5 ggain=0.8 gcol=FFB060 stops=f1.9,2.8-16 yellow=0.13 | https://www.photrio.com/forum/threads/kowa-se.158900/unread
+nokton40      | Voigtlander > Nokton Classic 40mm f1.4 | Photo | fastgauss | size=0.98 blades=10 round=0 rim=0.75 swirl=0.45 cat=0.85 glow=0.24 vig=1.7 soft=3.5 field=2.4 coma=6.5 loca=0.22 k1=0.012 contrast=-0.02 veil=0.02 ghosts=2 ggain=0.25 gcol=C8A8FF stops=f1.4-16 yellow=0.03 coats=3 | https://phillipreeve.net/blog/vm_40mm_1-4_nokton_mc/
+atx28         | Tokina > AT-X Pro II/28mm f2.8 (28-70) | Photo | zoom | size=0.56 blades=9 round=0.5 rim=0.2 glow=0.2 gsize=0.3 veil=0.03 contrast=-0.02 k1=0.05 soft=4.5 vig=0.7 ghosts=6 ggain=0.6 gcol=C8E8B8 stops=f2.8-22 yellow=0.06 coats=4 | Tokina AT-X 28-70mm Pro II
+atx70         | Tokina > AT-X Pro II/70mm f2.8 (28-70) | Photo | zoom | size=1.1 blades=9 round=0.5 rim=-0.25 glow=0.29 gsize=0.32 veil=0.035 contrast=-0.032 k1=-0.012 k2=0 soft=4 vig=0.5 ghosts=6 ggain=0.6 gcol=C8E8B8 stops=f2.8-22 yellow=0.06 coats=4 | Tokina AT-X 28-70mm Pro II
+
+# Newer cinema sets with a character of their own
+ang1025hp     | Angenieux > 25-250 HP Zoom | Cine | zoom | contrast=-0.024 veil=0.035 glow=0.13 soft=3.8 ca=1.3 ghosts=7 ggain=0.6 gcol=FFC888 mm=25,35,40,55*,75,100,135,180,250 stops=T3.7-22 yellow=0.09 coats=6 | Angenieux 10x25 HP
+illumina      | LOMO > Illumina S35 | Cine | fastgauss | size=1.35 blades=9 round=0.6 rim=0.15 swirl=0.45 glow=0.24 gsize=0.35 veil=0.045 contrast=-0.036 soft=4 ca=1.4 vig=0.8 ghosts=6 ggain=0.7 rainbow=0.4 halo=0.2 hrad=0.12 hcol=FFE8D0 gcol=FFC898 yellow=0.1 coats=5 mm=14,18,25,35,50*,85,135 stops=T1.8/1.3/1.3/1.3/1.3/1.3/1.8-16 | https://www.vintagelensesforvideo.com/illumina-lomo-super35-high-speed-cine-lenses/
+blackwing     | Tribe7 > Blackwing7 X-Tuned | Cine | fastgauss | size=1.5 blades=14 round=0.9 rim=0.25 swirl=0.35 cat=0.65 field=2.6 soft=3.4 glow=0.24 gsize=0.4 veil=0.06 contrast=-0.048 vig=0.55 coma=2.5 loca=0.15 ghosts=7 ggain=1 rainbow=1.1 halo=0.3 hrad=0.17 hcol=FFE0C8 gcol=FFC8A0 yellow=0.05 coats=3 mm=20.7,23.7,27,37,47,57*,77,107,137 stops=T1.9-22 | https://www.abelcine.com/buy/lenses-accessories/cine-lenses/tribe7-blackwing7-x-tuned-cine-lenses
+vista         | Tokina > Cinema Vista | Cine | modern | size=1.5 blades=9 round=0.95 contrast=0.012 glow=0.09 gsize=0.3 rim=-0.25 cat=0.75 vig=0.4 breathe=0.002 ghosts=3 ggain=0.25 gcol=FFD8A8 yellow=0.045 mm=18,21,25,29,35,40,50*,65,85,105,135 stops=T1.5-22 | https://www.sharegrid.com/lens-sets/tokina-vista
+arles         | DZOFilm > Arles | Cine | modern | size=1.5 blades=16 round=1 contrast=0.008 glow=0.12 gsize=0.3 rim=0.15 cat=0.55 loca=0.14 vig=0.4 breathe=0.01 ghosts=5 ggain=0.45 rainbow=0.6 gcol=D8E0FF yellow=-0.02 mm=14,25,35,40,50*,75,100 stops=T1.9/1.4/1.4/1.4/1.4/1.4/1.4-22 | https://www.newsshooter.com/2024/08/04/dzofilm-arles-ff-vv-prime-review/
+
+# Effect lenses: sharp in the middle, torn at the edges
+deakin1       | ~Otto Nemenz > Deakinizer/60mm T3 No. 1 | Cine | oldcine | size=0.95 blades=9 round=0.8 field=26 soft=14 coma=6 astig=0.5 ca=4 vig=1.5 vigp=1.5 swirl=0.35 glow=0.15 contrast=-0.02 k1=0.03 stops=T3-22 yellow=0.06 | https://theasc.com/article/shot-craft-lens-test-the-deakinizer/
+deakin2       | ~Otto Nemenz > Deakinizer/60mm T3 No. 2 | Cine | oldcine | size=0.95 blades=9 round=0.8 field=32 soft=15 coma=8 astig=0.9 ca=4.5 vig=1.1 vigp=1.7 swirl=0.55 glow=0.17 contrast=-0.024 k1=0.06 stops=T3-22 yellow=0.05 | https://theasc.com/article/shot-craft-lens-test-the-deakinizer/
+deakin2a      | ~Otto Nemenz > Deakinizer/32mm T2.1 No. 2A | Cine | oldcine | size=0.85 blades=9 round=0.8 field=36 soft=16 coma=8 astig=0.8 ca=5 vig=1.4 vigp=1.7 swirl=0.5 glow=0.19 contrast=-0.024 k1=0.09 stops=T2.1-22 yellow=0.05 | https://theasc.com/article/shot-craft-lens-test-the-deakinizer/
+deakin3       | ~Otto Nemenz > Deakinizer/60mm T3 No. 3 | Cine | oldcine | size=0.95 blades=9 round=0.8 field=44 soft=18 coma=10 astig=1.2 ca=5.5 vig=1.3 vigp=1.9 swirl=0.75 glow=0.2 contrast=-0.032 k1=0.05 stops=T3-22 yellow=0.05 | https://theasc.com/article/shot-craft-lens-test-the-deakinizer/
+floralbloom   | 7Artisans > Floral Bloom 37mm T2.9 | Cine | petzval | size=0.95 blades=9 round=0.8 rim=0.3 turn=2 lean=70 grow=0.3 cat=0.15 field=40 soft=16 coma=9 astig=0.6 ca=4 vig=0.8 glow=0.2 veil=0.04 contrast=-0.02 k1=0.09 ghosts=7 ggain=1.2 rainbow=1.2 gcol=D890FF stops=T2.9-22 yellow=0.02 coats=4 | https://www.newsshooter.com/2025/11/08/7artisans-floral-bloom-37mm-t2-9/
+obscura22     | Lensbaby > Obscura 16mm/16mm f22 Zone Plate | Photo | gauss | size=0.04 blades=0 round=1 glow=0.8 gsize=0.22 soft=5 field=0 coma=0 loca=0 ca=0.8 vig=1.6 vigp=1.3 veil=0.06 contrast=-0.056 k1=0 ghosts=2 ggain=0.3 rainbow=0.6 coats=0 yellow=0 stops=none | https://www.bhphotovideo.com/explora/node/104321
+obscura45     | Lensbaby > Obscura 16mm/16mm f45 Pinhole Sieve | Photo | gauss | size=0.03 blades=0 round=1 glow=0.9 gsize=0.2 soft=6 field=0 coma=0 loca=0 ca=0.5 vig=1.7 vigp=1.3 veil=0.05 contrast=-0.048 k1=0 ghosts=2 ggain=0.3 rainbow=0.4 coats=0 yellow=0 stops=none | https://www.bhphotovideo.com/explora/node/104321
+obscura90     | Lensbaby > Obscura 16mm/16mm f90 Pinhole | Photo | gauss | size=0.02 blades=0 round=1 glow=0.95 gsize=0.1 soft=4 field=0 coma=0 loca=0 ca=0.3 vig=1.8 vigp=1.3 veil=0.02 contrast=-0.02 k1=0 ghosts=0 ggain=0 coats=0 yellow=0 stops=none | https://www.bhphotovideo.com/explora/node/104321
+dispo28       | ~Pocket Dispo > Pocket Dispo 28mm f10 | Photo | triplet | size=0.13 blades=0 round=1 rim=0.2 swirl=0.1 field=5 soft=9 coma=4 ca=2.6 vig=1.5 vigp=1.6 k1=0.07 glow=0.3 gsize=0.25 veil=0.05 contrast=-0.032 ghosts=4 ggain=0.9 gcol=FFC890 coats=0 yellow=0.05 green=0.01 stops=none | https://focus.picfair.com/articles/pocketdispo-has-just-released-a-pro-version-of-their-disposable-camera-lens-heres-why-its-another-brilliant-addition-to-your-kit-bag
+
+# New Petzval lenses. Their bokeh control ring goes from 1, little swirl, to 7
+npetz55b1     | Lomography > New Petzval/55mm T1.8 BC 1 | Photo | petzval | size=1.25 blades=8 round=0.5 rim=0.35 turn=30 lean=-2 cat=0.60 field=1.5 soft=2.5 coma=2.0 astig=0.40 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T1.8,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz55b2     | Lomography > New Petzval/55mm T1.8 BC 2 | Photo | petzval | size=1.25 blades=8 round=0.5 rim=0.39 turn=28.3 lean=-7.7 cat=0.63 field=1.9 soft=3.4 coma=2.5 astig=0.55 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T1.8,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz55b3     | Lomography > New Petzval/55mm T1.8 BC 3 | Photo | petzval | size=1.25 blades=8 round=0.5 rim=0.43 turn=26.7 lean=-13.3 cat=0.67 field=2.3 soft=4.3 coma=3.0 astig=0.70 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T1.8,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz55b4     | Lomography > New Petzval/55mm T1.8 BC 4 | Photo | petzval | size=1.25 blades=8 round=0.5 rim=0.47 turn=25 lean=-19 cat=0.70 field=2.8 soft=5.2 coma=3.5 astig=0.85 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T1.8,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz55b5     | Lomography > New Petzval/55mm T1.8 BC 5 | Photo | petzval | size=1.25 blades=8 round=0.5 rim=0.52 turn=23.3 lean=-24.7 cat=0.73 field=3.2 soft=6.2 coma=4.0 astig=1.00 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T1.8,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz55b6     | Lomography > New Petzval/55mm T1.8 BC 6 | Photo | petzval | size=1.25 blades=8 round=0.5 rim=0.56 turn=21.7 lean=-30.3 cat=0.77 field=3.6 soft=7.1 coma=4.5 astig=1.15 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T1.8,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz55b7     | Lomography > New Petzval/55mm T1.8 BC 7 | Photo | petzval | size=1.25 blades=8 round=0.5 rim=0.60 turn=20 lean=-36 cat=0.80 field=4.0 soft=8.0 coma=5.0 astig=1.30 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T1.8,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz80b1     | Lomography > New Petzval/80.5mm T2 BC 1 | Photo | petzval | size=1.5 blades=8 round=0.5 rim=0.35 turn=30 lean=-2 cat=0.60 field=1.5 soft=2.5 coma=2.0 astig=0.40 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T2,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz80b2     | Lomography > New Petzval/80.5mm T2 BC 2 | Photo | petzval | size=1.5 blades=8 round=0.5 rim=0.39 turn=28.3 lean=-7.7 cat=0.63 field=1.9 soft=3.4 coma=2.5 astig=0.55 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T2,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz80b3     | Lomography > New Petzval/80.5mm T2 BC 3 | Photo | petzval | size=1.5 blades=8 round=0.5 rim=0.43 turn=26.7 lean=-13.3 cat=0.67 field=2.3 soft=4.3 coma=3.0 astig=0.70 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T2,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz80b4     | Lomography > New Petzval/80.5mm T2 BC 4 | Photo | petzval | size=1.5 blades=8 round=0.5 rim=0.47 turn=25 lean=-19 cat=0.70 field=2.8 soft=5.2 coma=3.5 astig=0.85 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T2,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz80b5     | Lomography > New Petzval/80.5mm T2 BC 5 | Photo | petzval | size=1.5 blades=8 round=0.5 rim=0.52 turn=23.3 lean=-24.7 cat=0.73 field=3.2 soft=6.2 coma=4.0 astig=1.00 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T2,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz80b6     | Lomography > New Petzval/80.5mm T2 BC 6 | Photo | petzval | size=1.5 blades=8 round=0.5 rim=0.56 turn=21.7 lean=-30.3 cat=0.77 field=3.6 soft=7.1 coma=4.5 astig=1.15 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T2,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+npetz80b7     | Lomography > New Petzval/80.5mm T2 BC 7 | Photo | petzval | size=1.5 blades=8 round=0.5 rim=0.60 turn=20 lean=-36 cat=0.80 field=4.0 soft=8.0 coma=5.0 astig=1.30 glow=0.16 vig=0.95 veil=0.015 contrast=-0.008 ca=0.5 k1=0 loca=0.18 ghosts=4 ggain=0.5 gcol=FFC890 yellow=0.05 coats=3 stops=T2,2.8-16 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-mark-ii-art-lens/
+
+# Old lenses worked out from their own patents
+summicron50   | Leica > Summicron-M 50mm f2 | Photo | gauss | size=1 blades=8 round=0.4 rim=0.3 glow=0.09 contrast=0 veil=0.018 ghosts=4 ggain=0.4 gcol=FFC890 stops=f2-16 yellow=0.05 | US 4,123,144; https://photozone.de/leicam/678-summicron50
+summilux35    | Leica > Summilux 35mm f1.4 | Photo | fastgauss | size=0.98 blades=10 round=0.4 rim=0.3 glow=0.4 gsize=0.35 coma=7 contrast=-0.04 veil=0.04 ghosts=6 ggain=0.7 gcol=FFC070 stops=f1.4-16 yellow=0.08 | FR 1,233,449; https://kenrockwell.com/leica/35mm-f14.htm
+summicronc40  | Leica > Summicron-C 40mm f2 | Photo | gauss | size=0.8 blades=10 round=0 rim=0.3 glow=0.14 coma=4 contrast=-0.016 veil=0.035 ghosts=5 ggain=0.5 gcol=FFC890 rainbow=0.6 stops=f2-16 yellow=0.05 | DE 2,222,892; https://phillipreeve.net/blog/review-minolta-40mm-2-0-m-rokkor/
+canon85f15    | Canon > LTM/85mm f1.5 | Photo | fastgauss | size=1.6 blades=20 round=1 glow=0.3 contrast=-0.048 veil=0.04 ghosts=5 ggain=0.6 gcol=FFC080 stops=f1.5,2-16 yellow=0.1 | JP 1952-5233; https://canonclassics.com/canon-s-85mm-f1.5-serenar-mki/10-422
+kinoplasmat   | Meyer > Kino-Plasmat 100mm f2 | Photo | gauss | size=1.5 blades=12 round=0.9 glow=0.3 gsize=0.4 contrast=-0.064 veil=0.06 ghosts=6 ggain=1 gcol=FFE6C8 stops=f2-22 yellow=0.08 coats=0 | DE 401,630
+planar80      | ~Hasselblad > Zeiss Planar 80mm f2.8 | Photo | gauss | size=1.1 blades=5 round=0 glow=0.09 contrast=0 veil=0.018 ghosts=4 ggain=0.4 gcol=A8B8FF stops=f2.8-22 yellow=0.04 | US 2,724,994; https://kenrockwell.com/hasselblad/80mm-f28-c.htm
+sonnar150     | ~Hasselblad > Zeiss Sonnar 150mm f4 | Photo | sonnar | size=1.4 blades=5 round=0 glow=0.09 contrast=0 veil=0.018 ghosts=3 ggain=0.4 gcol=A8B8FF stops=f4-32 yellow=0.04 | US 2,720,140
+
+# Test charts: light falloff in the corner from the reviews' white frames, the shape of the
+# discs from pictures of small lamps all over the frame, distortion from grids. Where only
+# the falloff is published, the clipping of the discs follows from it: on the seven lenses
+# with both, the barrel moves 0.68 times as far as clipping alone would need.
+@measured helios44     | vig=0.72 vigp=1.2 swirl=0 cat=0.05 catr=1.01 cut=1.02 cutr=1.09 grow=-0.08 k1=0 k2=0 bubble=14 turn=6 lean=-7 disc=1.03,0.96,0.92,0.91,0.94,1,1.12,1.12 rimc=0.53 | https://opticallimits.com/vintage/vintage-lens-test-helios-44m-4-58mm-f-2
+@measured biotar58     | vig=0.72 vigp=1.2 swirl=0 cat=0.05 catr=1.01 cut=1.02 cutr=1.09 grow=-0.08 k1=0 k2=0 bubble=14 turn=6 lean=-7 disc=1.03,0.96,0.92,0.91,0.94,1,1.12,1.12 rimc=0.53 | the design the Helios-44 copies, https://opticallimits.com/vintage/vintage-lens-test-helios-44m-4-58mm-f-2
+@measured helios40     | vig=0.90 vigp=1.2 swirl=0 cat=0.96 catr=1 cut=0.15 cutr=1.02 grow=-0.07 rim=0 rimc=0.3 k1=0.0096 k2=0 fall=0.47,0.25,0.15,0.15 | https://phillipreeve.net/blog/review-kmz-helios-40-85mm-f-1-5-can-the-legend-live-up-to-its-reputation
+@measured cyclop       | vig=0.90 vigp=1.2 swirl=0 cat=0.96 catr=1 cut=0.15 cutr=1.02 grow=-0.07 rim=0 rimc=0.3 k1=0.0096 k2=0 fall=0.47,0.25,0.15,0.15 | the Helios-40 without its iris, same source
+@measured pancolar     | vig=0.90 vigp=1.2 swirl=0 cat=0.37 catr=1 cut=0.48 cutr=1 grow=-0.31 k1=0.0135 k2=0 fall=0.65,0.32,0.20,0.19 | https://phillipreeve.net/blog/review-carl-zeiss-jena-pancolar-50mm-f-1-8-mc
+@measured cztessar     | vig=0.51 vigp=1.2 k1=0.0056 k2=0.0015 fall=0.47,0.33,0.22,0.21 | https://phillipreeve.net/blog/carl-zeiss-jena-tessar-50mm-f-2-8-review
+@measured trioplan50   | vig=0.51 vigp=1.2 swirl=0 cat=0.56 catr=1 cut=0.09 cutr=1.02 grow=-0.04 rim=1.1 rimc=0 k1=0.0056 k2=0 | https://phillipreeve.net/blog/review-meyer-optik-gorlitz-trioplan-50mm-f-2-9-v-soap-bubble-bokeh-treasure-or-garbage
+@measured jupiter9     | vig=0.67 vigp=1.2 swirl=0 cat=0.82 catr=1 cut=0.12 cutr=1.02 grow=-0.06 rim=0 rimc=0.2 k1=-0.0059 k2=0 | https://phillipreeve.net/blog/review-jupiter-9-85mm-2-0
+@measured flektogon    | vig=1.00 vigp=1.5 swirl=0 cat=0.87 catr=1 cut=0.13 cutr=1.02 grow=-0.07 k1=0.035 k2=0 fall=0.66,0.50,0.40,0.36 | https://phillipreeve.net/blog/review-carl-zeiss-jena-35mm-2-4-flektogon
+@measured nikkorp85    | vig=1.07 vigp=1.4 swirl=0 cat=1.05 catr=1 cut=0.16 cutr=1.02 grow=-0.08 k1=0 k2=0 fall=0.55,0.23,0.16,0.09 | https://phillipreeve.net/blog/review-nikon-nikkor-p-85mm-2-0-rf
+@measured nikkors5     | vig=1.56 vigp=1.8 swirl=0 cat=0.52 catr=1 cut=0.68 cutr=1 grow=-0.44 k1=-0.0223 k2=0.0131 fall=0.56,0.37,0.32,0.27 | https://phillipreeve.net/blog/review-nikon-nikkor-s-50mm-1-4
+@measured nikkor55     | vig=1.32 vigp=1.8 swirl=0 cat=0.69 catr=1 cut=0.51 cutr=1 grow=-0.49 k1=0.0187 k2=-0.001 fall=0.58,0.29,0.14,0.08 disc=1.1,0.95,0.9,0.93,1.01,1.08,1.01,1.01 rimc=0.73 | https://phillipreeve.net/blog/review-nikon-nikkor-55mm-1-2-ai-the-first-f-1-2-f-mount-lens
+@measured nikkor50s    | vig=1.60 vigp=2.1 swirl=0 cat=0.6 catr=1 cut=0.71 cutr=1 grow=-0.49 yellow=-0.045 green=-0.025 coats=10 k1=0.0286 k2=-0.0039 fall=0.58,0.30,0.15,0.08 disc=1.16,0.98,0.91,0.93,1.02,1.09,0.96,0.96 rimc=0.78 | https://phillipreeve.net/blog/review-nikon-nikkor-50mm-1-2-ai-s
+@measured noct58       | vig=1.12 vigp=1.6 swirl=0 cat=0.2 catr=1.04 cut=0.86 cutr=1.01 grow=-0.15 yellow=-0.045 green=-0.025 coats=10 k1=0.0225 k2=-0.0027 fall=0.63,0.29,0.10,0.06 disc=1.32,1.1,1.05,1.03,1,0.9,0.79,0.79 rimc=0.25 arc=-0.62 | https://phillipreeve.net/blog/review-nikon-58mm-1-2-ai-noct-nikkor
+@measured ais          | vig=1.35 vigp=1.5 swirl=0 cat=1.1 catr=1 cut=0 cutr=1 grow=0 k1=0.033 k2=-0.0061 yellow=-0.041 green=-0.019 coats=8 fall=0.57,0.27,0.10,0.10 | https://phillipreeve.net/blog/review-nikon-nikkor-50mm-f-1-4-ai-s
+@measured nikkor24     | vig=1.43 vigp=1.5 yellow=-0.041 green=-0.019 coats=8 k1=0.0638 k2=-0.0379 fall=0.69,0.49,0.42,0.42 | https://phillipreeve.net/blog/review-nikon-ai-nikkor-24mm-f-2
+@measured nikkorp105   | vig=0.54 vigp=1.1 swirl=0 cat=0.72 catr=1 cut=0.05 cutr=1.06 grow=0 k1=0.002 k2=0 disc=1.04,1.01,0.99,0.98,0.97,0.98,1.01,1.02 | https://opticallimits.com/vintage/vintage-lens-test-nikkor-p-c-105mm-f-2-5
+@measured ltm14        | vig=1.85 vigp=2.2 swirl=0 cat=0.47 catr=1.03 cut=0.79 cutr=1.05 grow=-0.37 k1=-0.01 k2=0.0225 fall=0.66,0.41,0.23,0.12 disc=1.08,0.95,0.88,0.85,0.85,0.93,1.14,1.33 rimc=0.27 | https://phillipreeve.net/blog/review-canon-50mm-1-4-ltm
+@measured dream95      | vig=2.51 vigp=3.0 swirl=0 cat=0.53 catr=1.01 cut=0.73 cutr=1.05 grow=-0.49 bubble=14 k1=-0.033 k2=0.042 fall=0.75,0.46,0.32,0.24 disc=1.44,1.09,0.98,0.91,0.86,0.84,0.86,1.02 rimc=0.88 arc=-0.44 | https://phillipreeve.net/blog/review-canon-50mm-0-95-the-original-f-0-95-dream-lens
+@measured tvlens       | vig=2.87 vigp=1.5 swirl=0 cat=0.53 catr=1.01 cut=0.73 cutr=1.05 grow=-0.49 bubble=14 k1=-0.033 k2=0.042 fall=0.75,0.46,0.32,0.24 disc=1.44,1.09,0.98,0.91,0.86,0.84,0.86,1.02 rimc=0.88 arc=-0.44 | the television version of the same lens
+@measured nfd50        | vig=1.60 vigp=1.5 swirl=0 cat=0.85 catr=1 cut=0.21 cutr=1.02 grow=-0.4 k1=0.0217 k2=-0.0044 disc=1.11,1.03,0.98,0.97,0.97,0.99,0.97,0.97 rimc=0.67 | https://opticallimits.com/vintage/vintage-lens-test-canon-fd-50mm-f-1-4-s-s-c
+@measured fd5018       | vig=1.16 vigp=1.2 swirl=0 cat=0.44 catr=1 cut=0.57 cutr=1 grow=-0.37 k1=0.006 k2=0 fall=0.51,0.30,0.18,0.15 | https://phillipreeve.net/blog/canon-newfd-50mm-f-1-8-a-review
+@measured fd85         | vig=0.82 vigp=1.4 swirl=0 cat=0.73 catr=1 cut=0 cutr=1 grow=0 k1=0.0059 k2=0.0051 yellow=-0.012 green=0.029 coats=3 | ShareGrid chart; https://phillipreeve.net/blog/review-canon-fd-85mm-f1-2-s-s-c-aspherical
+@measured rokkor58     | vig=1.18 vigp=1.7 swirl=0 cat=0.47 catr=1 cut=0.61 cutr=1 grow=-0.4 k1=0.0151 k2=0 fall=0.64,0.34,0.19,0.11 | https://phillipreeve.net/blog/minolta-mc-rokkor-58mm-11-2
+@measured rokkor58f14  | vig=0.61 vigp=1.2 swirl=0 cat=0.01 catr=1.01 cut=0.9 cutr=1.14 grow=-0.15 k1=0.0157 k2=-0.0062 disc=0.93,0.82,0.78,0.77,0.83,1.05,1.41,1.41 rimc=0.23 arc=-0.57 | https://opticallimits.com/vintage/vintage-lens-test-minolta-mc-rokkor-pf-58mm-f-1-4
+@measured rokkor28     | vig=1.27 vigp=1.6 swirl=0 cat=0.4 catr=1 cut=0.52 cutr=1 grow=-0.33 k1=0.045 k2=0 fall=0.68,0.43,0.35,0.35 | https://phillipreeve.net/blog/review-minolta-md-28mm-12
+@measured rokkor35     | vig=1.28 vigp=1.5 swirl=0 cat=0.44 catr=1 cut=0.57 cutr=1 grow=-0.37 k1=0.008 k2=0 | https://phillipreeve.net/blog/review-minolta-mc-rokkor-35mm-11-8
+@measured rokkor100    | vig=0.51 vigp=1.2 swirl=0 cat=0.03 catr=1.03 cut=0.83 cutr=1.04 grow=-0.02 k1=0 k2=0 disc=1.06,1.03,1.01,0.98,0.97,0.96,1,1 rimc=0.15 | https://opticallimits.com/vintage/vintage-lens-test-minolta-mc-rokkor-pf-100mm-f-2-5
+@measured takumar105   | vig=0.29 vigp=1.2 swirl=0 cat=0.43 catr=1.04 cut=0.37 cutr=1.22 grow=-0.05 k1=-0.0176 k2=0.0061 disc=0.85,0.83,0.83,0.87,0.93,1.11,1.29,1.29 arc=-0.27 | https://opticallimits.com/vintage/vintage-lens-test-asahi-pentax-smc-takumar-105mm-f-2-8
+@measured takumar28    | vig=1.24 vigp=1.2 k1=0.0545 k2=-0.0252 fall=0.55,0.32,0.24,0.23 | https://phillipreeve.net/blog/review-super-multi-coated-takumar-28mm-f-3-5
+@measured zuiko18      | vig=1.09 vigp=1.2 swirl=0 cat=0.42 catr=1 cut=0.55 cutr=1 grow=-0.36 k1=0.008 k2=0 fall=0.57,0.32,0.21,0.17 | https://phillipreeve.net/blog/review-olympus-f-zuiko-auto-s-1-8-50
+@measured zuiko28      | vig=1.60 vigp=1.5 fall=0.66,0.44,0.37,0.37 | https://phillipreeve.net/blog/review-olympus-om-zuiko-28mm-12
+@measured zuiko24      | vig=1.43 vigp=1.5 fall=0.71,0.53,0.45,0.45 | https://phillipreeve.net/blog/review-olympus-om-24mm-28-zuiko-sony-a7ii
+@measured zuiko100     | vig=0.46 vigp=1.2 swirl=0 cat=0.22 catr=1.1 cut=0.54 cutr=1.02 grow=-0.02 k1=0 k2=0 disc=0.98,0.95,0.95,0.95,0.97,1,1.09,1.09 arc=-0.1 | https://opticallimits.com/vintage/vintage-lens-test-olympus-e-zuiko-100mm-f-2-8
+@measured zuiko135     | vig=0.46 vigp=1.2 fall=0.40,0.17,0.14,0.14 | https://phillipreeve.net/blog/olympus-e-zuiko-135mm-f-3-5-a-review
+@measured sonnar135    | vig=0.37 vigp=1.2 k1=-0.0099 k2=0 fall=0.67,0.37,0.23,0.17 | https://phillipreeve.net/blog/review-carl-zeiss-jena-sonnar-135mm-f-3-5
+@measured contax       | vig=0.96 vigp=1.2 swirl=0 cat=0.39 catr=1 cut=0.51 cutr=1 grow=-0.33 k1=0.0234 k2=-0.0046 fall=0.51,0.17,0.13,0.13 | https://phillipreeve.net/blog/review-carl-zeiss-planar-17-50-t-c-y
+@measured visionar     | vig=0.61 vigp=1.2 swirl=0 cat=0.26 catr=1.03 cut=0.06 cutr=1 grow=-0.04 k1=0 k2=0 disc=1.04,1.02,1.01,1.01,1,1,0.96,0.96 | https://phillipreeve.net/blog/review-carl-zeiss-jena-109mm-1-6-visionar
+@measured nokton40     | vig=2.02 vigp=2.3 swirl=0 cat=0.47 catr=1 cut=0.62 cutr=1.03 grow=-0.42 k1=-0.024 k2=0.0232 fall=0.60,0.32,0.23,0.23 disc=1.11,0.96,0.86,0.79,0.8,0.92,1.19,1.36 rimc=0.2 arc=-0.38 | https://phillipreeve.net/blog/vm_40mm_1-4_nokton_mc
+@measured fd24l        | k1=0.0634 k2=-0.0457 yellow=-0.028 green=0.011 coats=10 | ShareGrid test charts
+@measured fd35         | k1=0.0375 k2=-0.0175 yellow=-0.028 green=0.011 coats=10 | ShareGrid test charts
+@measured fd55         | k1=0.0257 k2=-0.0018 yellow=-0.028 green=0.011 coats=10 | ShareGrid test charts
+@measured nikkor35f14  | k1=0.0461 k2=-0.0185 yellow=-0.045 green=-0.025 coats=10 | ShareGrid test charts
+@measured nikkor85s    | k1=0.0000 k2=0.0028 yellow=-0.045 green=-0.025 coats=10 | ShareGrid test charts
+@measured summiluxr    | k1=0.0243 k2=-0.0025 swirl=0 cat=0.95 catr=1 cut=0 yellow=-0.024 green=0.017 coats=10 | ShareGrid test charts
+@measured k35@18       | k1=0.0500 k2=-0.0450 vig=1.94 vigp=1.5 swirl=0 cat=1.25 catr=1 cut=0 edge=F4FFFF | ShareGrid test charts
+@measured k35@24       | k1=0.0638 k2=-0.0463 vig=1.00 vigp=1.0 swirl=0 cat=1.25 catr=1 cut=0 edge=FDFFFF | ShareGrid test charts
+@measured k35@35       | k1=0.0380 k2=-0.0141 vig=0.62 vigp=0.9 swirl=0 cat=0.95 catr=1 cut=0 | ShareGrid test charts
+@measured k35          | k1=0.0222 k2=-0.0039 vig=0.48 vigp=0.9 swirl=0 cat=0.91 catr=1 cut=0 yellow=0.030 green=-0.002 coats=10 | ShareGrid test charts
+@measured k35@85       | k1=0.0064 k2=0.0045 vig=0.42 vigp=0.7 swirl=0 cat=0.88 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@18   | k1=0.0601 k2=-0.0206 vig=0.34 vigp=1.0 swirl=0 cat=0.60 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@21   | k1=0.0601 k2=-0.0206 vig=0.34 vigp=1.0 swirl=0 cat=0.60 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@25   | k1=0.0601 k2=-0.0206 vig=0.34 vigp=1.0 swirl=0 cat=0.60 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@27   | k1=0.0544 k2=-0.0179 vig=0.36 vigp=1.0 swirl=0 cat=0.60 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@32   | k1=0.0416 k2=-0.0119 vig=0.42 vigp=1.1 swirl=0 cat=0.59 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@40   | k1=0.0316 k2=-0.0097 vig=0.34 vigp=1.0 swirl=0 cat=0.59 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7      | k1=0.0217 k2=-0.0075 vig=0.26 vigp=0.9 swirl=0 cat=0.58 catr=1 cut=0 yellow=0.042 green=-0.001 coats=2 | ShareGrid test charts
+@measured cookes7@65   | k1=0.0117 k2=-0.0027 vig=0.42 vigp=0.9 swirl=0 cat=0.84 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@75   | k1=0.0062 k2=-0.0000 vig=0.54 vigp=0.9 swirl=0 cat=0.99 catr=1 cut=0 | ShareGrid test charts
+@measured cookes7@100  | k1=0.0062 k2=-0.0000 vig=0.54 vigp=0.9 swirl=0 cat=0.99 catr=1 cut=0 | ShareGrid test charts
+@measured signature@15 | k1=0.0268 k2=-0.0180 vig=0.58 vigp=0.8 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature@18 | k1=0.0268 k2=-0.0180 vig=0.58 vigp=0.8 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature@21 | k1=0.0262 k2=-0.0169 vig=0.56 vigp=0.8 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature@25 | k1=0.0255 k2=-0.0157 vig=0.52 vigp=0.8 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature@29 | k1=0.0184 k2=-0.0119 vig=0.46 vigp=0.7 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature@35 | k1=0.0095 k2=-0.0070 vig=0.42 vigp=0.7 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature@40 | k1=0.0058 k2=-0.0049 vig=0.38 vigp=0.7 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature    | k1=0.0014 k2=-0.0023 vig=0.36 vigp=0.7 swirl=0 cat=0.85 catr=1 cut=0 | ShareGrid test charts
+@measured signature@58 | k1=0.0022 k2=-0.0012 vig=0.32 vigp=0.7 swirl=0 cat=0.81 catr=1 cut=0 | ShareGrid test charts
+@measured signature@75 | k1=0.0031 k2=0.0002 vig=0.28 vigp=0.6 swirl=0 cat=0.78 catr=1 cut=0 | ShareGrid test charts
+@measured signature@95 | k1=0.0031 k2=0.0002 vig=0.28 vigp=0.6 swirl=0 cat=0.78 catr=1 cut=0 | ShareGrid test charts
+@measured blackwing@27 | k1=0.0316 k2=-0.0101 vig=0.76 vigp=1.1 swirl=0 cat=0.62 catr=1 cut=0 | ShareGrid test charts
+@measured blackwing@37 | k1=0.0316 k2=-0.0101 vig=0.76 vigp=1.1 swirl=0 cat=0.62 catr=1 cut=0 | ShareGrid test charts
+@measured blackwing@47 | k1=0.0279 k2=-0.0064 vig=0.58 vigp=1.0 swirl=0 cat=0.54 catr=1 cut=0 | ShareGrid test charts
+@measured blackwing    | k1=0.0249 k2=-0.0035 vig=0.46 vigp=1.0 swirl=0 cat=0.46 catr=1 cut=0 yellow=0.080 green=0.006 coats=3 | ShareGrid test charts
+@measured blackwing@77 | k1=0.0038 k2=0.0011 vig=0.20 vigp=1.1 swirl=0 cat=0.12 catr=1 cut=0 | ShareGrid test charts
+@measured blackwing@107 | k1=0.0038 k2=0.0011 vig=0.20 vigp=1.1 swirl=0 cat=0.12 catr=1 cut=0 | ShareGrid test charts
+@measured vista@18     | k1=0.0722 k2=-0.0366 vig=0.34 vigp=1.1 swirl=0 cat=0.47 catr=1 cut=0 | ShareGrid test charts
+@measured vista@21     | k1=0.0722 k2=-0.0366 vig=0.34 vigp=1.1 swirl=0 cat=0.47 catr=1 cut=0 | ShareGrid test charts
+@measured vista@25     | k1=0.0722 k2=-0.0366 vig=0.34 vigp=1.1 swirl=0 cat=0.47 catr=1 cut=0 | ShareGrid test charts
+@measured vista@29     | k1=0.0480 k2=-0.0239 vig=0.32 vigp=0.9 swirl=0 cat=0.47 catr=1 cut=0 | ShareGrid test charts
+@measured vista@35     | k1=0.0174 k2=-0.0079 vig=0.30 vigp=0.8 swirl=0 cat=0.47 catr=1 cut=0 | ShareGrid test charts
+@measured vista@40     | k1=0.0092 k2=-0.0074 vig=0.30 vigp=0.8 swirl=0 cat=0.47 catr=1 cut=0 | ShareGrid test charts
+@measured vista        | k1=-0.0045 k2=-0.0066 vig=0.30 vigp=0.8 swirl=0 cat=0.47 catr=1 cut=0 yellow=0.072 green=-0.033 coats=2 | ShareGrid test charts
+@measured vista@65     | k1=0.0016 k2=-0.0028 vig=0.30 vigp=0.8 swirl=0 cat=0.60 catr=1 cut=0 | ShareGrid test charts
+@measured vista@85     | k1=0.0078 k2=0.0010 vig=0.32 vigp=0.8 swirl=0 cat=0.72 catr=1 cut=0 | ShareGrid test charts
+@measured vista@105    | k1=0.0078 k2=0.0010 vig=0.32 vigp=0.8 swirl=0 cat=0.72 catr=1 cut=0 | ShareGrid test charts
+@measured ltm12        | vig=1.78 vigp=1.5 swirl=0 cat=0.55 catr=1 cut=0.71 cutr=1 grow=-0.46 k1=-0.0377 k2=0.0457 fall=0.67,0.45,0.40,0.38 | https://phillipreeve.net/blog/review-canon-50mm-1-2-ltm
+@measured panchro2     | vig=0.32 vigp=1.5 swirl=0 cat=0.31 catr=1 cut=0.43 cutr=1 grow=-0.16 k1=-0.0012 k2=0.0015 fall=0.60,0.42,0.28,0.22 disc=0.86,0.85,0.86,0.88,0.94,1.06,1.27,1.27 | a copy made to the original design, seen on a cinema frame, https://phillipreeve.net/blog/review-light-lens-lab-50mm-2-0-speed-panchro-ii
+# ShareGrid's chart shows one lamp of each cinema lens. Its place in the picture and the
+# contrast of the chart come from the Cooke Speed Panchro II and the K35, measured elsewhere too.
+@measured kowasph      | swirl=0 cat=0.62 catr=1 cut=0.45 cutr=1 grow=0 disc=0.96,0.91,0.91,0.93,0.98,1.07,1.22,1.22 blades=8 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured kowasph@20   | swirl=0 cat=0.10 catr=1 cut=0.05 cutr=1 grow=0 disc=1.47,1.18,1.05,0.95,0.93,0.93,0.91,0.91 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured kowasph@25   | swirl=0 cat=0.10 catr=1 cut=0.05 cutr=1 grow=0 disc=1.63,1.23,1.04,0.93,0.87,0.89,0.86,0.86 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured kowasph@32   | swirl=0 cat=0.66 catr=1 cut=0.47 cutr=1 grow=0 disc=1.18,1.13,1.09,1.07,1.04,0.96,0.91,0.91 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured kowasph@40   | swirl=0 cat=0.75 catr=1 cut=0.55 cutr=1 grow=0 disc=0.96,0.93,0.93,0.95,1.02,1.13,1.14,1.14 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured kowasph@100  | swirl=0 cat=0.25 catr=1 cut=0.18 cutr=1 grow=0 disc=1.14,1.09,1.05,1.00,0.98,1.00,1.09,1.09 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed2 | swirl=0 cat=0.52 catr=1 cut=0.38 cutr=1 grow=0 disc=1.18,1.11,1.04,0.96,0.91,0.91,0.95,0.95 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed2@18 | swirl=0 cat=0.20 catr=1 cut=0.15 cutr=1 grow=0 disc=0.95,1.00,1.02,1.02,1.11,1.11,1.04,1.04 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed2@35 | swirl=0 cat=0.19 catr=1 cut=0.13 cutr=1 grow=0 disc=1.25,1.18,1.11,1.04,0.91,0.86,0.84,0.84 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed2@65 | swirl=0 cat=0.57 catr=1 cut=0.41 cutr=1 grow=0 disc=1.18,1.11,1.04,0.96,0.91,0.91,0.95,0.95 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed2@85 | swirl=0 cat=0.40 catr=1 cut=0.30 cutr=1 grow=0 disc=1.23,1.14,1.04,0.98,0.93,0.93,0.95,0.95 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed3  | swirl=0 cat=0.52 catr=1 cut=0.38 cutr=1 grow=0 disc=1.18,1.11,1.04,0.96,0.91,0.91,0.95,0.95 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed3@18 | swirl=0 cat=0.20 catr=1 cut=0.15 cutr=1 grow=0 disc=0.95,1.00,1.02,1.02,1.11,1.11,1.04,1.04 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed3@35 | swirl=0 cat=0.19 catr=1 cut=0.13 cutr=1 grow=0 disc=1.25,1.18,1.11,1.04,0.91,0.86,0.84,0.84 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed3@65 | swirl=0 cat=0.57 catr=1 cut=0.41 cutr=1 grow=0 disc=1.18,1.11,1.04,0.96,0.91,0.91,0.95,0.95 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured superspeed3@85 | swirl=0 cat=0.40 catr=1 cut=0.30 cutr=1 grow=0 disc=1.23,1.14,1.04,0.98,0.93,0.93,0.95,0.95 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured panchro3     | swirl=0 cat=0.05 catr=1 cut=0.00 cutr=1 grow=0 disc=1.09,1.05,0.96,0.95,0.98,1.04,1.09,1.09 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured panchro3@18  | swirl=0 cat=0.20 catr=1 cut=0.15 cutr=1 grow=0 disc=0.95,0.93,0.95,0.96,1.07,1.18,1.14,1.14 | ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured iscopre36    | swirl=0 cat=0.4 catr=1 cut=0.1 cutr=1 grow=0 rim=0 blades=7 round=0 disc=1.04,1.03,1.02,1.01,1.00,0.98,0.96,0.96 | on a Nikon 50mm and 85mm, ShareGrid bokeh chart, https://www.sharegrid.com/bokeh-chart
+@measured lomooks@75   | blades=16 round=1 | https://radojuva.com/2022/12/lenkinap-oks1a-75-1-f75-12-p/
+@measured summicron50  | vig=1.55 vigp=1.2 | https://photozone.de/leicam/678-summicron50
+@measured summicronc40 | vig=2.36 vigp=1.2 k1=0 k2=0 fall=0.58,0.39,0.26,0.24 | https://phillipreeve.net/blog/review-minolta-40mm-2-0-m-rokkor/
+@measured leicar@35    | edge=FAFFFF | ShareGrid test charts
+@measured leicar       | yellow=-0.019 green=0.022 coats=8 | ShareGrid test charts
+@measured jupiter12    | k1=-0.0359 k2=0.0161 | https://phillipreeve.net/blog/review-jupiter-12-35mm-2-8
+@measured jupiter3     | k1=-0.0245 k2=0.008 | https://phillipreeve.net/blog/review-jupiter-3-50mm-1-5
+@measured sonnar5      | k1=-0.0245 k2=0.008 | the design the Jupiter-3 copies, https://phillipreeve.net/blog/review-jupiter-3-50mm-1-5
+@measured contax@28    | k1=0.0414 k2=-0.02 fall=0.51,0.39,0.29,0.28 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-carl-zeiss-distagon-2828-t
+@measured npetz55b1    | k1=0.003 k2=0 fall=0.77,0.65,0.51,0.45 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-m
+@measured npetz55b2    | k1=0.003 k2=0 fall=0.77,0.65,0.51,0.45 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-m
+@measured npetz55b3    | k1=0.003 k2=0 fall=0.77,0.65,0.51,0.45 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-m
+@measured npetz55b4    | k1=0.003 k2=0 fall=0.77,0.65,0.51,0.45 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-m
+@measured npetz55b5    | k1=0.003 k2=0 fall=0.77,0.65,0.51,0.45 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-m
+@measured npetz55b6    | k1=0.003 k2=0 fall=0.77,0.65,0.51,0.45 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-m
+@measured npetz55b7    | k1=0.003 k2=0 fall=0.77,0.65,0.51,0.45 vig=1.24 vigp=1.2 | https://phillipreeve.net/blog/review-lomography-petzval-55mm-f-1-7-bokeh-control-m
+@measured autopanatar  | yellow=0.280 green=-0.124 coats=16 k1=0.08 | ShareGrid test frames
+@measured cineovision  | yellow=0.201 green=-0.118 coats=16 | ShareGrid test frames
+@measured cookesf      | yellow=0.117 green=-0.051 coats=2 k1=0.085 | ShareGrid test frames
+@measured hawk74       | yellow=0.057 green=-0.072 coats=16 k1=0.07 | ShareGrid test frames
+@measured kowaana      | yellow=0.036 green=-0.057 coats=16 k1=0.09 | ShareGrid test frames
+@measured lomoround    | yellow=0.132 green=-0.079 coats=16 k1=0.09 | ShareGrid test frames
+@measured orion        | yellow=-0.029 green=0.019 coats=2 | ShareGrid test frames
+@measured toddao       | yellow=0.240 green=-0.110 coats=16 k1=0.085 | ShareGrid test frames
+@measured autopanatar@40 | k1=0.1 | ShareGrid test frames
+@measured autopanatar@35 | k1=0.11 | ShareGrid test frames
+@measured autopanatar@75 | k1=0.065 | ShareGrid test frames
+@measured cineovision@35 | k1=0.2 | ShareGrid test frames
+@measured cineovision@40 | k1=0.16 | ShareGrid test frames
+@measured cookesf@32   | k1=0.107 | ShareGrid test frames
+@measured cookesf@75   | k1=0.065 | ShareGrid test frames
+@measured cookesf@100  | k1=0.03 | ShareGrid test frames
+@measured hawk74@28    | k1=0.18 | ShareGrid test frames
+@measured hawk74@35    | k1=0.13 | ShareGrid test frames
+@measured hawk74@45    | k1=0.09 | ShareGrid test frames
+@measured hawk74@65    | k1=0.06 | ShareGrid test frames
+@measured hawk74@80    | k1=0.05 | ShareGrid test frames
+@measured kowaana@40   | k1=0.125 | ShareGrid test frames
+@measured kowaana@75   | k1=0.06 | ShareGrid test frames
+@measured lomoround@35 | k1=0.18 | ShareGrid test frames
+@measured toddao@35    | k1=0.18 | ShareGrid test frames
+@measured toddao@75    | k1=0.06 | ShareGrid test frames
+@measured orion@65     | k1=0.05 | ShareGrid test frames
+
+# Contrast and stray light, measured. The color charts are compared with those shot on modern
+# lenses at the same focal length, from the white to the black patch; for the anamorphics it is
+# how far the darkest places of the test frame rise above those of a modern anamorphic.
+@measured k35          | contrast=-0.004 veil=0.02 | ShareGrid color charts, 55 and 85mm
+@measured k35@18       | contrast=-0.03 veil=0.04 | ShareGrid color charts
+@measured k35@24       | contrast=-0.008 veil=0.025 | ShareGrid color charts
+@measured fd24l        | contrast=-0.004 veil=0.018 | ShareGrid color charts
+@measured fd35         | contrast=-0.006 veil=0.018 | ShareGrid color charts
+@measured fd55         | contrast=-0.008 veil=0.02 | ShareGrid color charts
+@measured fd85         | contrast=-0.016 veil=0.018 | ShareGrid color charts
+@measured leicar       | contrast=-0.006 veil=0.02 | ShareGrid color charts, the 35mm
+@measured summiluxr    | contrast=-0.002 veil=0.018 | ShareGrid color charts
+@measured ais          | contrast=-0.004 veil=0.016 | ShareGrid color charts
+@measured nikkor35f14  | contrast=-0.002 veil=0.016 | ShareGrid color charts
+@measured nikkor50s    | contrast=-0.003 veil=0.014 | ShareGrid color charts
+@measured noct58       | contrast=0 veil=0.022 | ShareGrid color charts
+@measured nikkor85s    | contrast=0 veil=0.012 | ShareGrid color charts
+@measured autopanatar  | contrast=-0.02 veil=0.06 | ShareGrid test frames
+@measured cineovision  | contrast=-0.015 veil=0.04 | ShareGrid test frames
+@measured kowaana      | contrast=-0.01 veil=0.03 | ShareGrid test frames
+@measured lomoround    | contrast=-0.01 veil=0.022 | ShareGrid test frames
+@measured toddao       | contrast=-0.012 veil=0.038 | ShareGrid test frames
+
+# Colors measured on a grey card beside a modern 50mm, on lenses that had aged:
+# https://mbphotox.wordpress.com/2015/07/22/color-tint-due-to-age-radioactive-decay-or-karma/
+# has the Helios 44, Tessar 50, Takumar 50 f1.4 and Pancolar 50. Glass with thorium varies
+# most from one lens to the next. Canon matched the colors of its FD lenses to each other,
+# so those without a chart follow the ones with one. Coatings known from their reviews:
+@measured petzval      | coats=0 | uncoated, older than coatings
+@measured projection   | coats=0 | uncoated
+@measured nikkor55     | coats=3 | multicoated
+@measured takumar105   | coats=2 | the SMC version is multicoated
+@measured sonnar135    | coats=8 | the reviewed one is not multicoated
+
+# Waiting for data. Nothing here is lost: once a lens has a test chart, a measured
+# review or its own patent, give it a @measured line and take it off this list.
+@waiting ultraspeed panasuperspeed panastandard pvintage primo primoclassic hseries sphero65 system65 superpana70 panava | Panavision publishes no test charts of its spherical lenses
+@waiting cseries bseries eseries primoana ultrapana70 | nor of its anamorphic ones; only the Auto Panatar was found on charts
+@waiting hawkc hawkv hawkvplus | not found on charts
+@waiting technovision xtalexpress nipponscope cinemascope lomosquare mirrorscope isco54 | anamorphic lenses without charts
+@waiting kowabh kowa8z kowa16d kowa16s kowa815 ultrastar iscomorphot iscoana moller32 moller19 hyperhifi hyperstop dyaliscope elmoscope filmorama delrama kinoscope eiki gbkalee canonscope | adapters without charts, and their look depends on the lens behind them
+@waiting superspeed1 superspeedunc standardspeed baltar superbaltar kinetal switar cineektar kinoptik cinexenon35 taylor1 cookes4 | cinema lenses without charts
+@waiting ang25250 ang12120 ang1025 ang1025hp varotal atx28 atx70 viv35z viv85z | zooms without charts
+@waiting domiplan primoplan pentacon jupiter8 industar61 tair11 zenitar16 helios81 summar summitar summarit summilux1 aeroektar pentax67 sekor80 nokton50 | photo lenses known by reputation, without a test
+@waiting takumar20 takumar24 takumar35f35 takumar508 takumar85 takumar135 takumar200 rokkor135 hexanon50 yashinon12 yashinonds yashicaml50 topcor58 fujinon50 nikkorh85 petri55 septon ang90p1 pentacon135 pancolar80 viv28 viv90 viv200 nfd135 kowaser50 | photo lenses with sample photos or opinions only, nothing measured
+@waiting rokkorrf250 rokkorrf500 tamronsp500 mto500 mto1000 rubinar500 | mirror lenses without a patent or a test
+
+# Left out on purpose. Projects that already use one keep it.
+@waiting cyclop | a night vision lens, the Helios 85mm once more without its iris
+
+# Too modern. Thorium has only lenses from before 2005, so these stay off the menus
+# for good, with data or without. Projects that already use one keep it.
+@waiting masterprime cookes7 summiluxc signature illumina blackwing vista orion cookesf masterana hawk74 npetz55b1 npetz55b2 npetz55b3 npetz55b4 npetz55b5 npetz55b6 npetz55b7 | on sale since 2005 or later
+@waiting primoartiste primo70 primo65 panaspeed gseries tseries ultravista ultrapanatar | Panavision's later series
+@waiting hawkvlite hawkvlite13 hawk7413 hawkx hawk65 minihawk chameleonsc chameleonxc cookeana | later anamorphics
+@waiting panchroclassic dnalf moviecam arles | later spherical sets
+@waiting deakin1 deakin2 deakin2a deakin3 floralbloom obscura22 obscura45 obscura90 dispo28 npetz80b1 npetz80b2 npetz80b3 npetz80b4 npetz80b5 npetz80b6 npetz80b7 | effect lenses made for or after a film of 2007
+
+# ---- Flares, from ShareGrid's lens flare stills (all at T4 or f4, the same torch)
+@flare cineovision@35 | lamp=-0.383,-0.127,0.035 line=0.3,22,0.56,077AFF spot=-0.275,-0.120,0.062,0.012,0.596,FFFFFF,0 spot=-0.100,-0.124,0.067,0.012,0.551,A2F5FF,0 spot=0.108,-0.119,0.133,0.013,0.511,5CC8FF,0 spot=0.072,0.011,0.008,0.058,0.250,0153FF,0 spot=0.325,0.029,0.092,0.092,0.136,3C64FF,0 spot=-0.128,-0.033,0.007,0.075,0.111,005CFF,0 spot=-0.150,0.033,0.005,0.100,0.108,2A71FF,0 spot=0.371,0.117,0.158,0.092,0.100,007EFF,0.7 spot=0.263,0.033,0.108,0.087,0.080,7A69FF,0 spot=0.450,0.154,0.125,0.083,0.025,14FFB7,0 | https://www.sharegrid.com/learn/lens-sets/cineovision-anamorphic
+@flare cineovision@50 | lamp=-0.239,-0.108,0.037 line=0,38,0.22,6BA4FF line=-0.8,13,0.11,A5CCFF spot=0.237,0.105,0.028,0.028,0.204,00FFB2,0.45 spot=-0.037,-0.150,0.083,0.058,0.108,091CFF,0 spot=0.233,0.100,0.275,0.150,0.079,0050FF,0.3 | https://www.sharegrid.com/learn/lens-sets/cineovision-anamorphic
+@flare cineovision@85 | lamp=-0.342,-0.107,0.092 line=0,58,0.26,FFABEF spot=0.346,0.104,0.183,0.092,0.250,00A0FF,0 spot=0.346,0.100,0.058,0.042,0.230,00B1FF,0 | https://www.sharegrid.com/learn/lens-sets/cineovision-anamorphic
+@flare kowaana@40 | lamp=-0.355,-0.128,0.058 line=0.3,38,0.10,305CFF spot=0.242,-0.119,0.018,0.017,0.229,FFA0E6,0 spot=0.263,-0.119,0.045,0.015,0.172,FFA5FB,0 spot=0.346,0.133,0.022,0.022,0.090,0024FF,0.5 spot=0.433,-0.054,0.100,0.033,0.062,00FF81,0 spot=0.342,-0.141,0.100,0.012,0.056,3E9DFF,0 | https://www.sharegrid.com/learn/lens-sets/kowa-cine-prominar-anamorphic
+@flare kowaana@50 | lamp=-0.364,-0.132,0.037 line=0.6,42,0.22,0924FF spot=0.296,-0.121,0.018,0.018,0.589,BD99FF,0 spot=0.367,0.125,0.042,0.020,0.383,0145FF,0 spot=0.375,0.125,0.092,0.050,0.193,0028FF,0 spot=0.317,-0.121,0.050,0.010,0.123,8A88FF,0 | https://www.sharegrid.com/learn/lens-sets/kowa-cine-prominar-anamorphic
+@flare kowaana@75 | lamp=-0.357,-0.105,0.060 line=0.6,64,0.20,1042FF spot=0.233,-0.105,0.062,0.022,0.421,A196FF,0 spot=0.383,0.100,0.092,0.067,0.302,0087FF,0 spot=0.350,0.093,0.033,0.017,0.195,02EDFF,0 spot=0.212,0.000,0.012,0.333,0.088,4055FF,0 | https://www.sharegrid.com/learn/lens-sets/kowa-cine-prominar-anamorphic
+@flare lomoround@35 | lamp=-0.253,-0.126,0.033 line=-0.2,19,0.63,006CFF spot=0.287,0.054,0.017,0.088,0.700,0088FF,0 spot=-0.098,-0.126,0.025,0.010,0.671,24CEFF,0 spot=-0.124,-0.094,0.038,0.022,0.593,0300FF,0 spot=0.211,0.054,0.030,0.100,0.580,007AFF,0 spot=-0.056,-0.095,0.043,0.022,0.376,1900FF,0 spot=0.179,0.045,0.100,0.092,0.331,001FFF,0 spot=-0.086,-0.143,0.017,0.020,0.241,0054FF,0 spot=-0.090,0.053,0.017,0.098,0.178,0017FF,0 spot=0.358,0.050,0.183,0.092,0.135,0012FF,0 spot=-0.062,-0.022,0.042,0.042,0.068,0007FF,0 spot=0.196,-0.097,0.100,0.017,0.046,6000FF,0 spot=-0.192,0.052,0.175,0.083,0.040,0E16FF,0 spot=-0.383,0.054,0.150,0.092,0.028,0F20FF,0 | https://www.sharegrid.com/learn/lens-sets/lomo-round-front-anamorphic
+@flare lomoround@50 | lamp=-0.357,-0.172,0.038 line=0,19,0.16,0032FF spot=-0.275,-0.133,0.053,0.030,0.398,9C8EFF,0 spot=-0.033,-0.169,0.133,0.010,0.101,4D87FF,0 spot=0.346,0.072,0.158,0.221,0.042,074CFF,0 spot=-0.142,0.108,0.075,0.150,0.016,2256FF,0 | https://www.sharegrid.com/learn/lens-sets/lomo-round-front-anamorphic
+@flare lomoround@75 | lamp=-0.307,-0.135,0.092 line=0.5,35,0.26,0062FF line=1.6,22,0.32,0160FF spot=-0.058,-0.133,0.167,0.022,0.234,128AFF,0 spot=0.275,0.135,0.217,0.025,0.101,00E5FF,0 spot=0.050,0.029,0.008,0.167,0.075,15ACFF,0 spot=-0.046,-0.011,0.004,0.150,0.074,0ED6FF,0 | https://www.sharegrid.com/learn/lens-sets/lomo-round-front-anamorphic
+@flare autopanatar@40 | lamp=-0.349,-0.122,0.037 line=-0.1,19,0.13,0084FF spot=-0.273,-0.095,0.042,0.023,1.515,FFFFFF,0 spot=-0.292,-0.126,0.017,0.015,1.414,FFFFFF,0 spot=-0.375,-0.163,0.053,0.020,1.323,FFFFFF,0 spot=-0.165,-0.118,0.012,0.012,0.785,7EDAFF,0 spot=-0.144,-0.124,0.008,0.013,0.744,66E0FF,0 spot=-0.129,-0.081,0.020,0.020,0.676,B6EFFF,0 spot=-0.075,-0.122,0.050,0.015,0.501,74C4FF,0 spot=-0.067,-0.082,0.042,0.022,0.420,5AD1FF,0 spot=-0.046,-0.075,0.028,0.020,0.284,FFF1C4,0 spot=0.100,-0.119,0.175,0.012,0.278,83D4FF,0 spot=0.087,-0.090,0.158,0.017,0.175,2DA8FF,0 spot=0.339,0.118,0.012,0.012,0.046,00FF58,0.4 spot=0.333,0.115,0.117,0.067,0.017,007AFF,0.7 | https://www.sharegrid.com/learn/lens-sets/panavision-auto-panatar-anamorphic
+@flare autopanatar@50 | lamp=-0.353,-0.123,0.050 line=0.4,29,0.29,94FFFD spot=-0.273,-0.093,0.063,0.030,1.213,FFFFFF,0 spot=-0.385,-0.158,0.063,0.030,1.000,FFFFFF,0 spot=-0.143,-0.110,0.013,0.013,0.965,FFFFFF,0 spot=-0.296,-0.127,0.017,0.022,0.824,FFFFFF,0 spot=-0.125,-0.120,0.012,0.013,0.600,ECEFFF,0 spot=-0.102,-0.068,0.027,0.028,0.570,FCECFF,0 spot=-0.067,-0.118,0.058,0.022,0.464,A6D5FF,0 spot=-0.048,-0.067,0.058,0.028,0.389,82E0FF,0 spot=-0.183,-0.122,0.050,0.012,0.353,5786FF,0 spot=0.075,-0.077,0.167,0.022,0.133,1CAEFF,0 spot=0.343,0.120,0.013,0.015,0.104,00FF47,0.4 spot=0.333,0.117,0.179,0.096,0.041,0066FF,0.7 | https://www.sharegrid.com/learn/lens-sets/panavision-auto-panatar-anamorphic
+@flare autopanatar@75 | lamp=-0.388,-0.103,0.067 line=0.7,61,0.43,7BA5FF spot=0.375,0.096,0.250,0.038,0.412,1EFFDA,0 spot=0.277,-0.083,0.020,0.028,0.408,A5BAFF,0.4 spot=-0.008,-0.052,0.150,0.022,0.073,58AFFF,0 | https://www.sharegrid.com/learn/lens-sets/panavision-auto-panatar-anamorphic
+@flare toddao@35 | lamp=-0.352,-0.111,0.037 line=0.2,19,0.16,4F65FF spot=0.385,0.122,0.022,0.017,0.322,004FFF,0 spot=-0.037,-0.135,0.033,0.042,0.244,8BA8FF,0 spot=-0.104,-0.021,0.042,0.050,0.217,A7FFBB,0 spot=0.237,0.037,0.050,0.083,0.166,75B2FF,0 spot=0.271,0.037,0.117,0.087,0.155,8AC1FF,0 spot=-0.179,-0.058,0.100,0.050,0.092,286DFF,0 spot=-0.129,0.025,0.005,0.117,0.092,0134FF,0 spot=-0.233,0.033,0.138,0.087,0.060,1DB0FF,0 | https://www.sharegrid.com/learn/lens-sets/todd-ao-anamorphic
+@flare toddao@55 | lamp=-0.412,-0.091,0.058 line=0.4,35,0.55,789FFF line=-0.9,22,0.26,1760FF spot=-0.342,-0.083,0.050,0.037,0.874,FFFFFF,0 spot=-0.154,-0.077,0.017,0.017,0.644,80C2FF,0 spot=-0.062,-0.082,0.067,0.020,0.594,CDE8FF,0 spot=-0.133,-0.098,0.075,0.012,0.532,4088FF,0 spot=-0.058,-0.062,0.055,0.012,0.248,70C2FF,0 spot=0.442,0.090,0.092,0.017,0.189,FF6A47,0 spot=0.389,0.087,0.092,0.075,0.115,3EEFFF,0.6 spot=0.158,0.025,0.108,0.142,0.066,32DBFF,0 | https://www.sharegrid.com/learn/lens-sets/todd-ao-anamorphic
+@flare toddao@75 | lamp=-0.393,-0.118,0.042 line=1,32,0.34,0397FF spot=0.256,-0.062,0.017,0.092,0.418,0188FF,0 spot=-0.204,-0.054,0.054,0.183,0.146,86D3FF,0 spot=0.271,-0.062,0.033,0.075,0.144,007CFF,0 spot=0.396,0.113,0.067,0.033,0.037,00FFA2,0 | https://www.sharegrid.com/learn/lens-sets/todd-ao-anamorphic
+@flare iscopre36@50 | lamp=-0.333,-0.089,0.037 line=0.5,22,0.19,1943FF spot=0.267,0.067,0.017,0.018,0.149,FF3E38,0 spot=-0.067,-0.088,0.092,0.012,0.141,9CC6FF,0 spot=-0.058,-0.098,0.096,0.025,0.078,A8C8FF,0 spot=0.338,0.087,0.013,0.013,0.069,54FFF0,0.5 spot=-0.458,-0.122,0.023,0.020,0.064,D8FF5B,0 spot=0.400,0.102,0.050,0.017,0.031,3B27FF,0 spot=0.325,-0.119,0.217,0.028,0.019,D9FF66,0 spot=0.312,0.075,0.100,0.100,0.013,9E56FF,0.7 | https://www.sharegrid.com/learn/lens-sets/iscorama-pre-36-anamorphic-lens-adapter
+@flare iscopre36@85 | lamp=-0.350,-0.092,0.047 line=0.6,38,0.06,4A71FF line=-1.7,22,0.03,DFFFAD spot=0.296,0.146,0.027,0.100,0.251,FFF568,0 spot=0.323,0.133,0.025,0.117,0.182,0034FF,0 spot=0.348,0.100,0.028,0.022,0.078,2AFF58,0 | https://www.sharegrid.com/learn/lens-sets/iscorama-pre-36-anamorphic-lens-adapter
+@flare iscopre36@105 | lamp=-0.383,-0.146,0.042 line=1.7,32,0.04,6291FF line=-0.4,26,0.02,D1FFC7 spot=0.412,0.133,0.033,0.125,0.135,0F6BFF,0 spot=0.383,0.150,0.033,0.108,0.111,FDFF83,0 | https://www.sharegrid.com/learn/lens-sets/iscorama-pre-36-anamorphic-lens-adapter
+@flare isco36@50 | lamp=-0.333,-0.089,0.037 line=0.5,22,0.19,1943FF spot=0.267,0.067,0.017,0.018,0.149,FF3E38,0 spot=-0.067,-0.088,0.092,0.012,0.141,9CC6FF,0 spot=-0.058,-0.098,0.096,0.025,0.078,A8C8FF,0 spot=0.338,0.087,0.013,0.013,0.069,54FFF0,0.5 spot=-0.458,-0.122,0.023,0.020,0.064,D8FF5B,0 spot=0.400,0.102,0.050,0.017,0.031,3B27FF,0 spot=0.325,-0.119,0.217,0.028,0.019,D9FF66,0 spot=0.312,0.075,0.100,0.100,0.013,9E56FF,0.7 | flares exactly as the older one: https://www.eoshd.com/comments/topic/3829-who-else-has-a-single-coated-iscorama-36/
+@flare isco36@85 | lamp=-0.350,-0.092,0.047 line=0.6,38,0.06,4A71FF line=-1.7,22,0.03,DFFFAD spot=0.296,0.146,0.027,0.100,0.251,FFF568,0 spot=0.323,0.133,0.025,0.117,0.182,0034FF,0 spot=0.348,0.100,0.028,0.022,0.078,2AFF58,0 | flares exactly as the older one: https://www.eoshd.com/comments/topic/3829-who-else-has-a-single-coated-iscorama-36/
+@flare isco36@105 | lamp=-0.383,-0.146,0.042 line=1.7,32,0.04,6291FF line=-0.4,26,0.02,D1FFC7 spot=0.412,0.133,0.033,0.125,0.135,0F6BFF,0 spot=0.383,0.150,0.033,0.108,0.111,FDFF83,0 | flares exactly as the older one: https://www.eoshd.com/comments/topic/3829-who-else-has-a-single-coated-iscorama-36/

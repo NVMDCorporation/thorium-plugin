@@ -1,0 +1,4 @@
+build/
+*.pfm
+.DS_Store
+__pycache__/

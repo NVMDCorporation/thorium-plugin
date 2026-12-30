@@ -1,0 +1,24 @@
+name: Mac installer
+# Manual only: Actions, Mac installer, Run workflow.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: tools/build.sh mac
+      - name: Install it and test the installed copy
+        run: |
+          sudo installer -pkg build/out/*.pkg -target /
+          ls -lR /Library/OFX/Plugins
+          build/mac/host_tests /Library/OFX/Plugins/*.ofx.bundle/Contents/MacOS/*.ofx depth
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-installer
+          path: build/out/*.pkg
+          if-no-files-found: ignore
+          retention-days: 14
