@@ -3,7 +3,7 @@
 # Everything it needs is downloaded into build/tools once. Results go to build/out.
 #   rocky     on Linux. Also needs rpmbuild, bsdtar, unzip, zstd, git, python3 and OpenCL headers.
 #             The first time takes an hour or more, see get_linux_runtime.sh.
-#   windows   on Linux. Needs g++-mingw-w64-x86-64-posix, nsis, unzip, zstd and OpenCL headers.
+#   windows   on Linux. Needs g++-mingw-w64-x86-64-posix, libz-mingw-w64-dev, nsis, unzip, zstd and OpenCL headers.
 #   mac       on an Apple Silicon Mac with Xcode (its python3 too) and cmake.
 # For the Premiere version as well (windows and mac), get the After Effects SDK and
 # the Premiere Pro C++ SDK from Adobe and set AE_SDK and PREMIERE_SDK to their
@@ -46,6 +46,8 @@ cmake -S . -B "$b" "${args[@]}"
 cmake --build "$b" --parallel
 plugin=$(find "$b" -path '*.ofx.bundle/Contents/*' -name '*.ofx')
 if [ "$what" != windows ]; then
+    "$b/photo_tests" files
+    "$b/photo_tests" sizes
     "$b/engine_tests" data/lenses.txt data/filters.txt
     "$b/track_tests"
     "$b/host_tests" "$plugin" depth
@@ -54,8 +56,9 @@ if [ "$what" != windows ]; then
     "$b/premiere/no_depth_tests"
     [ -z "$premiere" ] || "$b/premiere/premiere_host_tests" "$b"/premiere/*.plugin/Contents/MacOS/* depth
 else
-    echo "Windows tests: run engine_tests.exe, track_tests.exe, host_tests.exe and those in premiere from $b on Windows or in Wine"
+    echo "Windows tests: run engine_tests.exe, photo_tests.exe (with files, then with sizes), track_tests.exe, host_tests.exe and those in premiere from $b on Windows or in Wine"
 fi
 [ "$what" = rocky ] && what=linux
 packaging/$what/package.sh "$b" "$out"
 [ -z "$premiere" ] || packaging/$what/package.sh "$b" "$out" premiere
+[ "$what" = linux ] || packaging/$what/package.sh "$b" "$out" photo

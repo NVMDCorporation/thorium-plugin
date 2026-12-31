@@ -3,7 +3,8 @@
 # Thorium
 
 Vintage lenses, anamorphics and cinema filters as a plugin for DaVinci Resolve
-on Linux, Windows and Mac, and for Premiere Pro on Windows and Mac.
+on Linux, Windows and Mac, for Premiere Pro on Windows and Mac, and for photos in
+Lightroom Classic and Capture One on Windows and Mac.
 
 **This is an alpha.** Thorium is a free, open source project that aims to match the real
 lenses as closely as the available data allows. It is not perfect: some looks will be off,
@@ -36,6 +37,30 @@ For Premiere Pro:
 
 Restart Premiere. Thorium is in Effects, Video Effects, NVMD Corporation.
 
+For photos, in Lightroom Classic and Capture One (new, and the least tested part):
+
+| System | File | How |
+| --- | --- | --- |
+| Windows 10 and 11 | [`Thorium-0.2.16-Photo-Windows-Setup.exe`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.16/Thorium-0.2.16-Photo-Windows-Setup.exe) | Double-click |
+| Mac (Apple Silicon) | [`Thorium-0.2.16-Photo-Mac.pkg`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.16/Thorium-0.2.16-Photo-Mac.pkg) | Double-click |
+
+Restart Lightroom Classic. Right-click a photo and choose Edit In, Thorium. In Capture
+One, right-click a photo and choose Edit With, Thorium. Save puts the result back where
+the photo came from, and opening that photo in Thorium again brings the settings back.
+If Lightroom is set to store presets with the catalog, add Thorium by hand under
+Preferences, External Editing.
+
+What to know before you try the photo version:
+
+- It passed its automatic tests, but nobody has used it inside Lightroom Classic or
+  Capture One yet, or on a real Windows PC. Please
+  [say how it went](https://github.com/NVMDCorporation/thorium-plugin/issues), good or bad.
+- On one Mac with company security software the installed app closed right after it
+  started, and the cause is not known yet. If that happens to you, please report it.
+- Work on copies until you trust it.
+- A 24 megapixel photo needs about 4 GB of memory, 45 megapixels about 7 GB and
+  100 megapixels about 15 GB.
+
 ## Build
 
 [`tools/build.sh rocky`](tools/build.sh), `tools/build.sh windows` (both on Linux) or
@@ -65,6 +90,7 @@ to this repository.
 | [`src/plugin.cpp`](src/plugin.cpp) | The Resolve side: controls and viewer handles |
 | [`premiere/controls.*`](premiere/controls.cpp) | The Premiere control panel, without any Adobe code |
 | [`premiere/effect.cpp`](premiere/effect.cpp), [`gpu.cpp`](premiere/gpu.cpp) | The Premiere side: on the processor, and on the graphics card |
+| [`photo/`](photo) | The photo version: one window that both photo programs open. `app` is the window, `darkroom` runs the engine on a photo, `color` and `picture` keep its colors and camera data |
 | [`tests/`](tests) | Engine tests, tiny hosts that run the real plugin files, and `render` for one picture |
 | [`packaging/`](packaging) | Installers. `art/make.py` makes their pictures from `art/icon.svg` and `icon-small.svg` |
 

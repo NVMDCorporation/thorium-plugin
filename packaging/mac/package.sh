@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the Mac installer. usage: package.sh BUILD_DIR OUT_DIR [premiere]
+# Makes the Mac installer. usage: package.sh BUILD_DIR OUT_DIR [premiere|photo]
 # To give it to others without a security warning, set
 #   APP_SIGN="Developer ID Application: ..."  PKG_SIGN="Developer ID Installer: ..."
 #   NOTARY_PROFILE=name   (made once with: xcrun notarytool store-credentials name)
@@ -14,6 +14,11 @@ if [ "${3:-}" = premiere ]; then
     bundle=$build/premiere/$name.plugin binary=Contents/MacOS/$name pkg=$out/$name-$version-Premiere-Mac.pkg
     folder="/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore"
     host="Premiere Pro" place="Effects, Video Effects, NVMD Corporation"
+elif [ "${3:-}" = photo ]; then
+    id=$id.photo
+    bundle=$build/photo/$name.app binary=Contents/MacOS/$name pkg=$out/$name-$version-Photo-Mac.pkg
+    folder=/Applications
+    host="Lightroom Classic and Capture One" place=
 else
     bundle=$build/$name.ofx.bundle binary=Contents/MacOS/$name.ofx pkg=$out/$name-$version-Mac.pkg
     folder=/Library/OFX/Plugins
@@ -45,7 +50,22 @@ if $buddy -c "Print :0" "$tmp/c.plist" >/dev/null 2>&1; then
     $buddy -c "Set :0:BundleIsRelocatable false" "$tmp/c.plist" 2>/dev/null ||
         $buddy -c "Add :0:BundleIsRelocatable bool false" "$tmp/c.plist"
 fi
-pkgbuild --root "$tmp/root" --component-plist "$tmp/c.plist" --identifier "$id" --version "$version" \
+scripts=()
+found="Start $host and look for <b>$name</b> in $place."
+if [ "${3:-}" = photo ]; then
+    # puts Thorium in Lightroom's Edit In menu, for the person at the screen
+    mkdir "$tmp/scripts"
+    cat > "$tmp/scripts/postinstall" <<P
+#!/bin/sh
+who=\$(stat -f %Su /dev/console)
+[ "\$who" = root ] || launchctl asuser "\$(id -u "\$who")" sudo -H -u "\$who" "$folder/$name.app/$binary" --setup
+exit 0
+P
+    chmod 755 "$tmp/scripts/postinstall"
+    scripts=(--scripts "$tmp/scripts")
+    found="In Lightroom Classic, right-click a photo and choose <b>Edit In, $name</b>. In Capture One, right-click a photo and choose <b>Edit With, $name</b>."
+fi
+pkgbuild --root "$tmp/root" ${scripts[@]+"${scripts[@]}"} --component-plist "$tmp/c.plist" --identifier "$id" --version "$version" \
     --install-location "$folder" "$tmp/part.pkg"
 mkdir "$tmp/pages"
 cp "$root/packaging/art/background.png" "$tmp/pages/"
@@ -59,7 +79,7 @@ h1{margin:0 0 6px;font-size:28px;color:#fff}hr{width:120px;height:4px;margin:0 0
 H
 }
 page "$name" "Vintage lenses, anamorphics and cinema filters for $host." "<b>Close $host first</b>, then click Continue." "Lens names only say what a look is matched to. Not affiliated with or endorsed by the lens makers." > "$tmp/pages/welcome.html"
-page "$name is installed" "Start $host and look for <b>$name</b> in $place." "" "Not affiliated with or endorsed by the lens makers." > "$tmp/pages/done.html"
+page "$name is installed" "$found" "" "Not affiliated with or endorsed by the lens makers." > "$tmp/pages/done.html"
 # the picture is for dark Macs only: on light ones the words around the page are black
 cat > "$tmp/dist.xml" <<X
 <?xml version="1.0" encoding="utf-8"?>

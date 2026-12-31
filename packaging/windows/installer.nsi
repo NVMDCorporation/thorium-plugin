@@ -1,10 +1,11 @@
 ; Built by package.sh with NAME, MAKER, VERSION, HOST, BUNDLE, BINARY, OUT and,
-; for the Premiere version, PREMIERE.
+; for the Premiere and photo versions, PREMIERE or PHOTO.
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 Name "${NAME}"
 OutFile "${OUT}"
 RequestExecutionLevel admin
@@ -20,9 +21,16 @@ VIAddVersionKey "LegalCopyright" "${MAKER}, MPL 2.0"
 !ifdef PREMIERE
   !define KEY "${NAME} for Premiere"
   !define FIND "Start Premiere Pro and look for ${NAME} in Effects, Video Effects, ${MAKER}."
+!else ifdef PHOTO
+  !define KEY "${NAME} for Photos"
+  !define FIND "In Lightroom Classic, right-click a photo and choose Edit In, ${NAME}.$\r$\n$\r$\nIn Capture One, right-click a photo and choose Edit With, ${NAME}."
+  !define USER "${NAME}"
 !else
   !define KEY "${NAME}"
   !define FIND "Start DaVinci Resolve and look for ${NAME} in Effects, OpenFX."
+!endif
+!ifndef USER
+  !define USER "${HOST}"
 !endif
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\${KEY}"
 !define MUI_WELCOMEPAGE_TEXT "This installs ${NAME} for ${HOST}.$\r$\n$\r$\nClose ${HOST} first, then click Install.$\r$\n$\r$\nLens names only say what a look is matched to. ${NAME} is not affiliated with or endorsed by the lens makers."
@@ -122,7 +130,7 @@ FunctionEnd
   ClearErrors
   FileOpen $0 "$INSTDIR\${BINARY}" a
   IfErrors 0 closeit
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Please close ${HOST}, then click Retry." /SD IDCANCEL IDRETRY retry
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Please close ${USER}, then click Retry." /SD IDCANCEL IDRETRY retry
     Abort
   closeit:
   FileClose $0
@@ -158,6 +166,8 @@ FunctionEnd
       StrCpy $INSTDIR $INSTDIR -1
     ${Loop}
     StrCpy $INSTDIR "$INSTDIR\${NAME}"
+  !else ifdef PHOTO
+    StrCpy $INSTDIR "$PROGRAMFILES64\${KEY}\${NAME}"
   !else
     StrCpy $INSTDIR "$COMMONFILES64\OFX\Plugins\${NAME}.ofx.bundle"
   !endif
@@ -198,9 +208,50 @@ Section
   WriteRegStr HKLM "${UNINST}" "UninstallString" '"$PROGRAMFILES64\${KEY}\Uninstall.exe"'
   WriteRegDWORD HKLM "${UNINST}" "NoModify" 1
   WriteRegDWORD HKLM "${UNINST}" "NoRepair" 1
+  !ifdef PHOTO
+    CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${BINARY}"
+    ; Capture One offers the programs that say they open photos, as Open With in Windows does
+    !define CLASSES "Software\Classes"
+    WriteRegStr HKLM "${CLASSES}\${NAME}.Photo" "" "Photo"
+    WriteRegStr HKLM "${CLASSES}\${NAME}.Photo\shell\open\command" "" '"$INSTDIR\${BINARY}" "%1"'
+    WriteRegStr HKLM "${CLASSES}\Applications\${BINARY}" "FriendlyAppName" "${NAME}"
+    WriteRegStr HKLM "${CLASSES}\Applications\${BINARY}\shell\open\command" "" '"$INSTDIR\${BINARY}" "%1"'
+    !macro Opens END
+      WriteRegStr HKLM "${CLASSES}\Applications\${BINARY}\SupportedTypes" "${END}" ""
+      WriteRegStr HKLM "${CLASSES}\${END}\OpenWithProgids" "${NAME}.Photo" ""
+      WriteRegStr HKLM "Software\${MAKER}\${NAME}\Capabilities\FileAssociations" "${END}" "${NAME}.Photo"
+    !macroend
+    !insertmacro Opens ".tif"
+    !insertmacro Opens ".tiff"
+    !insertmacro Opens ".jpg"
+    !insertmacro Opens ".jpeg"
+    !insertmacro Opens ".png"
+    WriteRegStr HKLM "Software\${MAKER}\${NAME}\Capabilities" "ApplicationName" "${NAME}"
+    WriteRegStr HKLM "Software\${MAKER}\${NAME}\Capabilities" "ApplicationDescription" "Vintage lens looks for photos"
+    WriteRegStr HKLM "Software\RegisteredApplications" "${NAME}" "Software\${MAKER}\${NAME}\Capabilities"
+    ${RefreshShellIcons}
+    nsExec::Exec '"$INSTDIR\${BINARY}" --setup'        ; Lightroom's Edit In menu
+    Pop $0
+  !endif
 SectionEnd
 Section "Uninstall"
   !insertmacro FreeToReplace
+  !ifdef PHOTO
+    nsExec::Exec '"$INSTDIR\${BINARY}" --remove'
+    Pop $0
+    Delete "$SMPROGRAMS\${NAME}.lnk"
+    DeleteRegKey HKLM "${CLASSES}\${NAME}.Photo"
+    DeleteRegKey HKLM "${CLASSES}\Applications\${BINARY}"
+    DeleteRegValue HKLM "${CLASSES}\.tif\OpenWithProgids" "${NAME}.Photo"
+    DeleteRegValue HKLM "${CLASSES}\.tiff\OpenWithProgids" "${NAME}.Photo"
+    DeleteRegValue HKLM "${CLASSES}\.jpg\OpenWithProgids" "${NAME}.Photo"
+    DeleteRegValue HKLM "${CLASSES}\.jpeg\OpenWithProgids" "${NAME}.Photo"
+    DeleteRegValue HKLM "${CLASSES}\.png\OpenWithProgids" "${NAME}.Photo"
+    DeleteRegValue HKLM "Software\RegisteredApplications" "${NAME}"
+    DeleteRegKey HKLM "Software\${MAKER}\${NAME}"
+    DeleteRegKey /ifempty HKLM "Software\${MAKER}"
+    ${RefreshShellIcons}
+  !endif
   RMDir /r "$INSTDIR"
   Delete "$PROGRAMFILES64\${KEY}\Uninstall.exe"
   RMDir "$PROGRAMFILES64\${KEY}"

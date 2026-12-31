@@ -7,6 +7,7 @@ std::shared_ptr<Backend> openclBackend(void*) { throw GpuError("OpenCL is not us
 #define CL_TARGET_OPENCL_VERSION 120
 #include <CL/cl.h>
 
+#include <algorithm>
 #include <map>
 #include <mutex>
 
@@ -76,9 +77,10 @@ public:
         cl_device_id dev;
         check(c.clGetCommandQueueInfo(q, CL_QUEUE_CONTEXT, sizeof ctx_, &ctx_, nullptr), "queue context");
         check(c.clGetCommandQueueInfo(q, CL_QUEUE_DEVICE, sizeof dev, &dev, nullptr), "queue device");
-        const char* src[2] = {kPrefix, kKernelSource};
+        const std::string levels = "#define MAX_MIPS " + std::to_string(MAX_MIPS);
+        const char* src[3] = {levels.c_str(), kPrefix, kKernelSource};
         cl_int e;
-        program_ = c.clCreateProgramWithSource(ctx_, 2, src, nullptr, &e);
+        program_ = c.clCreateProgramWithSource(ctx_, 3, src, nullptr, &e);
         check(e, "create program");
         // no fast-math: the NaN and infinity guards must survive
         e = c.clBuildProgram(program_, 1, &dev, "-cl-std=CL1.2 -cl-mad-enable", nullptr, nullptr);
@@ -139,8 +141,12 @@ public:
         check(c.clSetKernelArg(kn, 4, sizeof o, &o), "output");
         check(c.clSetKernelArg(kn, 5, sizeof params_, &params_), "parameters");
         check(c.clSetKernelArg(kn, 6, sizeof q, &q), "pass");
-        size_t size[2] = {size_t(q.w), size_t(q.h)};
-        check(c.clEnqueueNDRangeKernel(queue_, kn, 2, nullptr, size, nullptr, 0, nullptr, nullptr), kKernelNames[k]);
+        const int rows = bandRows(k, q);
+        for (int y = 0; y < q.h && !stopped(); y += rows) {
+            const size_t from[2] = {0, size_t(y)}, size[2] = {size_t(q.w), size_t(std::min(rows, q.h - y))};
+            check(c.clEnqueueNDRangeKernel(queue_, kn, 2, from, size, nullptr, 0, nullptr, nullptr), kKernelNames[k]);
+            if (rows < q.h) check(c.clFinish(queue_), "band");
+        }
     }
     void copyImage(Buf dst, int ds, Buf src, int ss, int w, int h) override {
         size_t o[3] = {0, 0, 0}, region[3] = {size_t(w) * 16, size_t(h), 1};

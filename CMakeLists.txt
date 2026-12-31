@@ -6,7 +6,7 @@ set(PRODUCT_ID "com.nvmdcorporation.thorium")
 set(PRODUCT_MAKER "NVMD Corporation")
 # Never change PRODUCT_ID after release: saved projects refer to it.
 
-project(lensplugin VERSION 0.2.15 LANGUAGES C CXX)
+project(lensplugin VERSION 0.2.16 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJCXX)
   if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
@@ -167,3 +167,4 @@ if(UNIX AND NOT APPLE AND ORT_DIR)
   add_test(NAME crowded_host COMMAND crowded_host $<TARGET_FILE:plugin>)
 endif()
 add_subdirectory(premiere)
+include(photo/photo.cmake)

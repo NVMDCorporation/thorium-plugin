@@ -871,7 +871,7 @@ FN void px_streak(ARGS) {
         int l = (int)(Q->r - 1.0f);
         float k = Q->r - 1.0f - (float)l, u = ((float)x + 0.5f) / (float)w, v = ((float)y + 0.5f) / (float)h;
         c = bilinear(in0, P->flOff[l], P->flW[l], P->flW[l], P->flH[l], u * (float)P->flW[l], v * (float)P->flH[l]) * (1.0f - k);
-        l++;
+        if (P->flW[l + 1] > 0) l++;             // a frame of a few pixels has one level only
         c = c + bilinear(in0, P->flOff[l], P->flW[l], P->flW[l], P->flH[l], u * (float)P->flW[l], v * (float)P->flH[l]) * k;
         c = c * (c.w / FMAX(luma(c), 1e-9f));
         c.w = 0.0f;

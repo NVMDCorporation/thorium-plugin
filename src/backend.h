@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -30,6 +31,21 @@ public:
     virtual void run(Kernel k, const Buf in[4], Buf out, const Pass& q) = 0;
     virtual void copyImage(Buf dst, int dstStride, Buf src, int srcStride, int w, int h) = 0;  // strides in pixels
     virtual void end() = 0;                                             // submit
+
+    // Systems stop a graphics card that is busy with one piece of work for seconds.
+    // Above 0, large pictures are handed to it in bands of about this many pixels.
+    size_t band = 0;
+    // When this turns true the rest of the work is skipped and the picture is of no use.
+    const std::atomic<bool>* stop = nullptr;
+
+protected:
+    bool stopped() const { return stop && stop->load(std::memory_order_relaxed); }
+    int bandRows(Kernel k, const Pass& q) const {
+        const size_t most = k == K_BOKEH ? band : 8 * band;             // by far the slowest one
+        if (!band || size_t(q.w) * size_t(q.h) <= most) return q.h;
+        const size_t rows = most / size_t(q.w);
+        return rows > 16 ? int(rows) : 16;
+    }
 };
 
 std::shared_ptr<Backend> makeCpuBackend();

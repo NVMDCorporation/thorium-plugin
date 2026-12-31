@@ -75,7 +75,7 @@ private:
         n = std::min(n, h);
         std::atomic<int> next{0};
         auto work = [&] {
-            for (int y; (y = next.fetch_add(4)) < h;)
+            for (int y; (y = next.fetch_add(4)) < h && !stopped();)
                 for (int i = y; i < std::min(y + 4, h); i++) f(i);
         };
         std::vector<std::thread> pool;

@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 
+#include <algorithm>
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -41,8 +42,8 @@ using namespace metal;
 #define FMAX fmax
 #define ENTRY(n) kernel void k_##n(device const float4* a [[buffer(0)]], device const float4* b [[buffer(1)]], \
     device const float4* c [[buffer(2)]], device const float4* d [[buffer(3)]], device float4* o [[buffer(4)]], \
-    constant Params* P [[buffer(5)]], constant Pass* q [[buffer(6)]], uint2 id [[thread_position_in_grid]]) { \
-    px_##n(a, b, c, d, o, P, q, int(id.x), int(id.y)); }
+    constant Params* P [[buffer(5)]], constant Pass* q [[buffer(6)]], constant int& top [[buffer(7)]], uint2 id [[thread_position_in_grid]]) { \
+    px_##n(a, b, c, d, o, P, q, int(id.x), top + int(id.y)); }
 )";
 
 class MetalBackend : public Backend {
@@ -57,7 +58,7 @@ public:
         if (@available(macOS 15.0, *)) opt.mathMode = MTLMathModeRelaxed;      // faster, and keeps them too
 #endif
         NSError* err = nil;
-        NSString* src = [kPrefix stringByAppendingString:[NSString stringWithUTF8String:kKernelSource]];
+        NSString* src = [[NSString stringWithFormat:@"#define MAX_MIPS %d%@", MAX_MIPS, kPrefix] stringByAppendingString:[NSString stringWithUTF8String:kKernelSource]];
         id<MTLLibrary> lib = [device_ newLibraryWithSource:src options:opt error:&err];
         if (!lib) throw GpuError(std::string("Metal: build failed\n") + err.localizedDescription.UTF8String);
         for (int i = 0; i < K_COUNT; i++) {
@@ -96,7 +97,7 @@ public:
         [e endEncoding];
         [cb commit];
         [cb waitUntilCompleted];
-        if (cb.status == MTLCommandBufferStatusError) throw GpuError("Metal: a frame failed on the GPU");
+        if (cb.status == MTLCommandBufferStatusError || failed_->exchange(false)) throw GpuError("Metal: a frame failed on the GPU");
         memcpy(dst, t.contents, n);
         }
     }
@@ -108,15 +109,25 @@ public:
         params_ = [device_ newBufferWithBytes:&p length:sizeof p options:MTLResourceStorageModeShared];
     }
     void run(Kernel k, const Buf in[4], Buf out, const Pass& q) override {
-        id<MTLComputeCommandEncoder> e = [cb_ computeCommandEncoder];
-        [e setComputePipelineState:pso_[k]];
-        for (NSUInteger i = 0; i < 4; i++) [e setBuffer:in[i] ? (__bridge id<MTLBuffer>)in[i] : dummy_ offset:0 atIndex:i];
-        [e setBuffer:(__bridge id<MTLBuffer>)out offset:0 atIndex:4];
-        [e setBuffer:params_ offset:0 atIndex:5];
-        [e setBytes:&q length:sizeof q atIndex:6];
-        NSUInteger tw = pso_[k].threadExecutionWidth, th = pso_[k].maxTotalThreadsPerThreadgroup / tw;
-        [e dispatchThreads:MTLSizeMake(NSUInteger(q.w), NSUInteger(q.h), 1) threadsPerThreadgroup:MTLSizeMake(tw, th, 1)];
-        [e endEncoding];
+        const int rows = bandRows(k, q);
+        for (int y = 0; y < q.h && !stopped(); y += rows) {
+            id<MTLComputeCommandEncoder> e = [cb_ computeCommandEncoder];
+            [e setComputePipelineState:pso_[k]];
+            for (NSUInteger i = 0; i < 4; i++) [e setBuffer:in[i] ? (__bridge id<MTLBuffer>)in[i] : dummy_ offset:0 atIndex:i];
+            [e setBuffer:(__bridge id<MTLBuffer>)out offset:0 atIndex:4];
+            [e setBuffer:params_ offset:0 atIndex:5];
+            [e setBytes:&q length:sizeof q atIndex:6];
+            [e setBytes:&y length:sizeof y atIndex:7];
+            NSUInteger tw = pso_[k].threadExecutionWidth, th = pso_[k].maxTotalThreadsPerThreadgroup / tw;
+            [e dispatchThreads:MTLSizeMake(NSUInteger(q.w), NSUInteger(std::min(rows, q.h - y)), 1) threadsPerThreadgroup:MTLSizeMake(tw, th, 1)];
+            [e endEncoding];
+            if (rows < q.h) {                   // each band on its own
+                watch(cb_);
+                [cb_ commit];
+                cb_ = [queue_ commandBuffer];
+                if (!cb_) throw GpuError("Metal: no command buffer");
+            }
+        }
     }
     void copyImage(Buf dst, int ds, Buf src, int ss, int w, int h) override {
         id<MTLBlitCommandEncoder> e = [cb_ blitCommandEncoder];
@@ -126,8 +137,7 @@ public:
         [e endEncoding];
     }
     void end() override {
-        auto failed = failed_;
-        [cb_ addCompletedHandler:^(id<MTLCommandBuffer> done) { if (done.status == MTLCommandBufferStatusError) *failed = true; }];
+        watch(cb_);
         [cb_ commit];
         cb_ = nil;
         params_ = nil;
@@ -135,6 +145,10 @@ public:
     }
 
 private:
+    void watch(id<MTLCommandBuffer> cb) {
+        auto failed = failed_;
+        [cb addCompletedHandler:^(id<MTLCommandBuffer> done) { if (done.status == MTLCommandBufferStatusError) *failed = true; }];
+    }
     id<MTLCommandQueue> queue_;
     id<MTLDevice> device_;
     id<MTLComputePipelineState> pso_[K_COUNT];

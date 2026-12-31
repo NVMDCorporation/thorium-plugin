@@ -8,7 +8,7 @@ const char* const kKernelNames[K_COUNT] = {"k_prep", "k_down", "k_bokeh", "k_abe
                                            "k_bright", "k_streak", "k_tint", "k_ghost", "k_final", "k_shrink", "k_load", "k_store",
                                            "k_merge", "k_scale", "k_crowd", "k_coc", "k_peak", "k_place", "k_seek"};
 
-static_assert(sizeof(Params) + sizeof(Pass) <= 4000, "CUDA allows 4 KB of kernel arguments");
+static_assert(MAX_MIPS > 8 || sizeof(Params) + sizeof(Pass) <= 4000, "CUDA allows 4 KB of kernel arguments");
 
 namespace {
 
@@ -315,7 +315,7 @@ void buildParams(const Lens& lens, const Settings& u, int w, int h, bool hasDept
         if (std::min(mw, mh) <= 4) break;
     }
     mw = half(half(w)); mh = half(half(h)); off = 0;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < MAX_MIPS - 1; i++) {
         p.flW[i] = mw; p.flH[i] = mh; p.flOff[i] = off;
         off += mw * mh;
         if (std::min(mw, mh) <= 4) break;

@@ -9,7 +9,9 @@
 #define MAX_GHOSTS 16
 #define MAX_LIGHTS 8         // placed by hand
 #define DISC_RINGS 16
-#define MAX_MIPS 8
+#ifndef MAX_MIPS
+#define MAX_MIPS 8           // the photo version is built with more, for its larger pictures
+#endif
 
 typedef struct {
     int w, h;                 // full frame size
