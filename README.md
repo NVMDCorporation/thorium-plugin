@@ -55,8 +55,8 @@ What to know before you try the photo version:
 - It passed its automatic tests, but nobody has used it inside Lightroom Classic or
   Capture One yet, or on a real Windows PC. Please
   [say how it went](https://github.com/NVMDCorporation/thorium-plugin/issues), good or bad.
-- On one Mac with company security software the installed app closed right after it
-  started, and the cause is not known yet. If that happens to you, please report it.
+- On one Mac with company security software the app from the installer closed right
+  after it started, and the cause is not known yet. If that happens to you, please report it.
 - Work on copies until you trust it.
 - A 24 megapixel photo needs about 4 GB of memory, 45 megapixels about 7 GB and
   100 megapixels about 15 GB.
