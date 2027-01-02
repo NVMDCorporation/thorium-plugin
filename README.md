@@ -2,9 +2,15 @@
 
 # Thorium
 
-Vintage lenses, anamorphics and cinema filters as a plugin for DaVinci Resolve
-on Linux, Windows and Mac, for Premiere Pro on Windows and Mac, and for photos in
-Lightroom Classic and Capture One on Windows and Mac.
+Vintage lenses, anamorphics and cinema filters for video and photos, as a plugin for
+the programs you already use. Free and open source.
+
+| Works in | Linux | Windows 10 and 11 | Mac (Apple Silicon) |
+| --- | :---: | :---: | :---: |
+| DaVinci Resolve | ✓ | ✓ | ✓ |
+| Premiere Pro | | ✓ | ✓ |
+| Lightroom Classic | | ✓ | ✓ |
+| Capture One | | ✓ | ✓ |
 
 **This is an alpha.** Thorium is a free, open source project that aims to match the real
 lenses as closely as the available data allows. It is not perfect: some looks will be off,
