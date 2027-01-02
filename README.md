@@ -43,7 +43,7 @@ For Premiere Pro:
 
 Restart Premiere. Thorium is in Effects, Video Effects, NVMD Corporation.
 
-For photos, in Lightroom Classic and Capture One (new, and the least tested part):
+For Lightroom Classic and Capture One, one installer for both (new, and the least tested part):
 
 | System | File | How |
 | --- | --- | --- |
