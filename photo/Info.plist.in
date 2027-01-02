@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>@PRODUCT_NAME@</string>
-    <key>CFBundleIdentifier</key><string>@PRODUCT_ID@.photo</string>
+    <key>CFBundleIdentifier</key><string>@EDITION_ID@</string>
     <key>CFBundleName</key><string>@PRODUCT_NAME@</string>
-    <key>CFBundleDisplayName</key><string>@PRODUCT_NAME@</string>
+    <key>CFBundleDisplayName</key><string>@EDITION@</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>icon</string>
     <key>CFBundleShortVersionString</key><string>@PROJECT_VERSION@</string>
@@ -21,13 +21,5 @@
     <key>NSDownloadsFolderUsageDescription</key><string>@PRODUCT_NAME@ opens and saves the photos you edit.</string>
     <key>NSRemovableVolumesUsageDescription</key><string>@PRODUCT_NAME@ opens and saves the photos you edit.</string>
     <key>NSNetworkVolumesUsageDescription</key><string>@PRODUCT_NAME@ opens and saves the photos you edit.</string>
-    <key>CFBundleDocumentTypes</key>
-    <array><dict>
-        <key>CFBundleTypeName</key><string>Photo</string>
-        <key>CFBundleTypeRole</key><string>Editor</string>
-        <key>LSHandlerRank</key><string>Alternate</string>
-        <key>LSItemContentTypes</key>
-        <array><string>public.tiff</string><string>public.jpeg</string><string>public.png</string></array>
-    </dict></array>
-</dict>
+@OPENS@</dict>
 </plist>

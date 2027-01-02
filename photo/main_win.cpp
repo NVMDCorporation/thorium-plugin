@@ -28,7 +28,7 @@ namespace {
 
 #define WIDE2(x) L##x
 #define WIDE(x) WIDE2(x)
-constexpr wchar_t kClass[] = WIDE(PRODUCT_ID) L".photo";
+constexpr wchar_t kClass[] = WIDE(EDITION_ID);
 
 template <class T> void drop(T*& p) { if (p) p->Release(); p = nullptr; }
 
@@ -139,7 +139,7 @@ struct Window {
 
 LRESULT CALLBACK happened(HWND w, UINT m, WPARAM a, LPARAM b) {
     if (m == WM_COPYDATA) {
-        // a second photo from Lightroom or Capture One while this window is open
+        // a second photo while this window is open
         const auto* d = reinterpret_cast<const COPYDATASTRUCT*>(b);
         if (!win.app || win.app->done() || !d || d->dwData != 1) return FALSE;
         const std::wstring all(static_cast<const wchar_t*>(d->lpData), d->cbData / sizeof(wchar_t));
@@ -255,7 +255,7 @@ bool handOver(const Files& files) {
     return SendMessageTimeoutW(w, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&d), SMTO_NORMAL, 10000, &took) && took;
 }
 
-int run(HINSTANCE self, const Files& files, bool inLightroom) {
+int run(HINSTANCE self, const Files& files, bool inMenu) {
     const std::wstring once = std::wstring(L"Local\\") + kClass;
     const HANDLE only = CreateMutexW(nullptr, FALSE, once.c_str());
     // the first one may still be opening its window, or closing it
@@ -304,7 +304,8 @@ int run(HINSTANCE self, const Files& files, bool inLightroom) {
         s.wake = [w = win.w] { PostMessageW(w, WM_NULL, 0, 0); };
         s.open = askOpen;
         s.saveAs = askSave;
-        s.inLightroom = inLightroom;
+        const photo::Words say = photo::words(inMenu);
+        s.how = say.how; s.hint = say.hint;
         photo::App app(s);
         win.app = &app;
         app.open(files);
@@ -340,8 +341,8 @@ int WINAPI wWinMain(HINSTANCE self, HINSTANCE, PWSTR, int) {
     LocalFree(a);
     const fs::path adobe = known(FOLDERID_RoamingAppData) / "Adobe";
     const std::wstring first = files.empty() ? L"" : files[0].filename().wstring();
-    if (first == L"--remove") { photo::removeFromLightroom(adobe); return 0; }
-    const bool in = photo::addToLightroom(adobe, program());
+    if (first == L"--remove") { if (photo::kForLightroom) photo::removeFromLightroom(adobe); return 0; }
+    const bool in = photo::kForLightroom && photo::addToLightroom(adobe, program());
     if (first == L"--setup") return 0;                  // the installer
     return run(self, files, in);
 }

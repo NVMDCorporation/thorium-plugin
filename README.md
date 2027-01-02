@@ -43,20 +43,31 @@ For Premiere Pro:
 
 Restart Premiere. Thorium is in Effects, Video Effects, NVMD Corporation.
 
-For Lightroom Classic and Capture One, one installer for both:
+For Lightroom Classic:
 
 | System | File | How |
 | --- | --- | --- |
-| Windows 10 and 11 | [`Thorium-0.2.16-Photo-Windows-Setup.exe`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.16/Thorium-0.2.16-Photo-Windows-Setup.exe) | Double-click |
-| Mac (Apple Silicon) | [`Thorium-0.2.16-Photo-Mac.pkg`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.16/Thorium-0.2.16-Photo-Mac.pkg) | Double-click |
+| Windows 10 and 11 | [`Thorium-0.2.17-Lightroom-Windows-Setup.exe`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.17/Thorium-0.2.17-Lightroom-Windows-Setup.exe) | Double-click |
+| Mac (Apple Silicon) | [`Thorium-0.2.17-Lightroom-Mac.pkg`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.17/Thorium-0.2.17-Lightroom-Mac.pkg) | Double-click |
 
-Restart Lightroom Classic. Right-click a photo and choose Edit In, Thorium. In Capture
-One, right-click a photo and choose Edit With, Thorium. Save puts the result back where
-the photo came from, and opening that photo in Thorium again brings the settings back.
-If Lightroom is set to store presets with the catalog, add Thorium by hand under
-Preferences, External Editing.
+Restart Lightroom Classic. Right-click a photo and choose Edit In, Thorium. If Lightroom
+is set to store presets with the catalog, add Thorium by hand under Preferences,
+External Editing.
 
-What to know about the photo version:
+For Capture One:
+
+| System | File | How |
+| --- | --- | --- |
+| Windows 10 and 11 | [`Thorium-0.2.17-CaptureOne-Windows-Setup.exe`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.17/Thorium-0.2.17-CaptureOne-Windows-Setup.exe) | Double-click |
+| Mac (Apple Silicon) | [`Thorium-0.2.17-CaptureOne-Mac.pkg`](https://github.com/NVMDCorporation/thorium-plugin/releases/download/v0.2.17/Thorium-0.2.17-CaptureOne-Mac.pkg) | Double-click |
+
+Right-click a photo and choose Edit With, Thorium.
+
+In both, Save puts the result back where the photo came from, and opening that photo in
+Thorium again brings the settings back. The two are separate: each one only sets up its own
+program, and you can install either or both. They replace the single photo installer of 0.2.16.
+
+What to know about the photo versions:
 
 - Work on copies until you trust it.
 - A 24 megapixel photo needs about 4 GB of memory, 45 megapixels about 7 GB and

@@ -6,7 +6,7 @@ set(PRODUCT_ID "com.nvmdcorporation.thorium")
 set(PRODUCT_MAKER "NVMD Corporation")
 # Never change PRODUCT_ID after release: saved projects refer to it.
 
-project(lensplugin VERSION 0.2.16 LANGUAGES C CXX)
+project(lensplugin VERSION 0.2.17 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJCXX)
   if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)

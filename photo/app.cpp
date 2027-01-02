@@ -1269,9 +1269,8 @@ struct App::Inside {
         const float y = size.y / 2 - u(150);
         if (icon) ImGui::GetWindowDrawList()->AddImage(icon.t->GetTexRef(), {x - u(44), y - u(30)}, {x + u(44), y + u(58)});
         line(PRODUCT_NAME, gBold, u(28), kText, y + u(76));
-        line("In Lightroom Classic: right-click a photo, Edit In, Thorium.", gRegular, u(15), kSoft, y + u(126));
-        line("In Capture One: right-click a photo, Edit With, Thorium.", gRegular, u(15), kSoft, y + u(152));
-        if (!sys.inLightroom) line("Restart Lightroom Classic once if Thorium isn't in the menu yet.", gRegular, u(13), kSoft, y + u(182));
+        line(sys.how.c_str(), gRegular, u(15), kSoft, y + u(132));
+        line(sys.hint.c_str(), gRegular, u(13), kSoft, y + u(164));
         ImGui::SetCursorPos({x - u(90), y + u(216)});
         if (sys.open && button("Open Photos", {u(180), u(42)}, true)) openMore(sys.open());
     }

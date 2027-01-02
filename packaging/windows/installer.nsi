@@ -1,5 +1,5 @@
 ; Built by package.sh with NAME, MAKER, VERSION, HOST, BUNDLE, BINARY, OUT and,
-; for the Premiere and photo versions, PREMIERE or PHOTO.
+; for the other versions, PREMIERE, LIGHTROOM or CAPTUREONE.
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
@@ -18,12 +18,20 @@ VIAddVersionKey "FileDescription" "${NAME} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "${MAKER}, MPL 2.0"
+!ifdef LIGHTROOM | CAPTUREONE
+  !define PHOTO
+  !define OLD "$PROGRAMFILES64\${NAME} for Photos"     ; 0.2.16 had one app for both
+!endif
 !ifdef PREMIERE
   !define KEY "${NAME} for Premiere"
   !define FIND "Start Premiere Pro and look for ${NAME} in Effects, Video Effects, ${MAKER}."
-!else ifdef PHOTO
-  !define KEY "${NAME} for Photos"
-  !define FIND "In Lightroom Classic, right-click a photo and choose Edit In, ${NAME}.$\r$\n$\r$\nIn Capture One, right-click a photo and choose Edit With, ${NAME}."
+!else ifdef LIGHTROOM
+  !define KEY "${NAME} for Lightroom"
+  !define FIND "Start Lightroom Classic, right-click a photo and choose Edit In, ${NAME}."
+  !define USER "${NAME}"
+!else ifdef CAPTUREONE
+  !define KEY "${NAME} for Capture One"
+  !define FIND "In Capture One, right-click a photo and choose Edit With, ${NAME}."
   !define USER "${NAME}"
 !else
   !define KEY "${NAME}"
@@ -195,6 +203,18 @@ FunctionEnd
 
 Section
   !insertmacro FreeToReplace
+  !ifdef PHOTO
+    old:
+    ${If} ${FileExists} "${OLD}\Uninstall.exe"
+      ExecWait '"${OLD}\Uninstall.exe" /S _?=${OLD}'
+      ${If} ${FileExists} "${OLD}\${NAME}\${BINARY}"
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Please close ${NAME}, then click Retry." /SD IDCANCEL IDRETRY old
+        Abort
+      ${EndIf}
+      Delete "${OLD}\Uninstall.exe"
+      RMDir "${OLD}"
+    ${EndIf}
+  !endif
   RMDir /r "$INSTDIR"
   SetOutPath "$INSTDIR"
   File /r "${BUNDLE}/*"
@@ -209,7 +229,9 @@ Section
   WriteRegDWORD HKLM "${UNINST}" "NoModify" 1
   WriteRegDWORD HKLM "${UNINST}" "NoRepair" 1
   !ifdef PHOTO
-    CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${BINARY}"
+    CreateShortcut "$SMPROGRAMS\${KEY}.lnk" "$INSTDIR\${BINARY}"
+  !endif
+  !ifdef CAPTUREONE
     ; Capture One offers the programs that say they open photos, as Open With in Windows does
     !define CLASSES "Software\Classes"
     WriteRegStr HKLM "${CLASSES}\${NAME}.Photo" "" "Photo"
@@ -230,16 +252,22 @@ Section
     WriteRegStr HKLM "Software\${MAKER}\${NAME}\Capabilities" "ApplicationDescription" "Vintage lens looks for photos"
     WriteRegStr HKLM "Software\RegisteredApplications" "${NAME}" "Software\${MAKER}\${NAME}\Capabilities"
     ${RefreshShellIcons}
+  !endif
+  !ifdef LIGHTROOM
     nsExec::Exec '"$INSTDIR\${BINARY}" --setup'        ; Lightroom's Edit In menu
     Pop $0
   !endif
 SectionEnd
 Section "Uninstall"
   !insertmacro FreeToReplace
-  !ifdef PHOTO
+  !ifdef LIGHTROOM
     nsExec::Exec '"$INSTDIR\${BINARY}" --remove'
     Pop $0
-    Delete "$SMPROGRAMS\${NAME}.lnk"
+  !endif
+  !ifdef PHOTO
+    Delete "$SMPROGRAMS\${KEY}.lnk"
+  !endif
+  !ifdef CAPTUREONE
     DeleteRegKey HKLM "${CLASSES}\${NAME}.Photo"
     DeleteRegKey HKLM "${CLASSES}\Applications\${BINARY}"
     DeleteRegValue HKLM "${CLASSES}\.tif\OpenWithProgids" "${NAME}.Photo"

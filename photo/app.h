@@ -16,7 +16,7 @@ struct System {
     std::function<void()> wake;                                     // from another thread: draw again soon
     std::function<std::vector<std::filesystem::path>()> open;       // asks which photos to open
     std::function<std::filesystem::path(const std::filesystem::path&)> saveAs;     // asks where to save a copy; empty when cancelled
-    bool inLightroom = false;                                       // the menu entry in Lightroom is set up
+    std::string how, hint;                                          // how photos get here, on the page without any
 };
 
 class App {

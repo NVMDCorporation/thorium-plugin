@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the Mac installer. usage: package.sh BUILD_DIR OUT_DIR [premiere|photo]
+# Makes the Mac installer. usage: package.sh BUILD_DIR OUT_DIR [premiere|lightroom|captureone]
 # To give it to others without a security warning, set
 #   APP_SIGN="Developer ID Application: ..."  PKG_SIGN="Developer ID Installer: ..."
 #   NOTARY_PROFILE=name   (made once with: xcrun notarytool store-credentials name)
@@ -14,11 +14,16 @@ if [ "${3:-}" = premiere ]; then
     bundle=$build/premiere/$name.plugin binary=Contents/MacOS/$name pkg=$out/$name-$version-Premiere-Mac.pkg
     folder="/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore"
     host="Premiere Pro" place="Effects, Video Effects, NVMD Corporation"
-elif [ "${3:-}" = photo ]; then
-    id=$id.photo
-    bundle=$build/photo/$name.app binary=Contents/MacOS/$name pkg=$out/$name-$version-Photo-Mac.pkg
+elif [ "${3:-}" = lightroom ]; then
+    old=$id.photo id=$id.photo.$3
+    bundle="$build/photo/$3/$name for Lightroom.app" binary=Contents/MacOS/$name pkg=$out/$name-$version-Lightroom-Mac.pkg
     folder=/Applications
-    host="Lightroom Classic and Capture One" place=
+    host="Lightroom Classic" place=
+elif [ "${3:-}" = captureone ]; then
+    old=$id.photo id=$id.photo.$3
+    bundle="$build/photo/$3/$name for Capture One.app" binary=Contents/MacOS/$name pkg=$out/$name-$version-CaptureOne-Mac.pkg
+    folder=/Applications
+    host="Capture One" place=
 else
     bundle=$build/$name.ofx.bundle binary=Contents/MacOS/$name.ofx pkg=$out/$name-$version-Mac.pkg
     folder=/Library/OFX/Plugins
@@ -52,18 +57,33 @@ if $buddy -c "Print :0" "$tmp/c.plist" >/dev/null 2>&1; then
 fi
 scripts=()
 found="Start $host and look for <b>$name</b> in $place."
-if [ "${3:-}" = photo ]; then
-    # puts Thorium in Lightroom's Edit In menu, for the person at the screen
+if [ -n "${old:-}" ]; then
     mkdir "$tmp/scripts"
+    # 0.2.16 had one app for both photo programs. It goes, with its line in Lightroom's menu.
     cat > "$tmp/scripts/postinstall" <<P
 #!/bin/sh
 who=\$(stat -f %Su /dev/console)
-[ "\$who" = root ] || launchctl asuser "\$(id -u "\$who")" sudo -H -u "\$who" "$folder/$name.app/$binary" --setup
-exit 0
+app="$folder/$name.app"
+if [ "\$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "\$app/Contents/Info.plist" 2>/dev/null)" = "$old" ]; then
+    rm -rf "\$app"
+    pkgutil --forget "$old" >/dev/null 2>&1
+    home=\$(dscl . -read "/Users/\$who" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: *//')
+    entry="\$home/Library/Application Support/Adobe/Lightroom/External Editor Presets/$name.lrtemplate"
+    if [ -n "\$home" ] && grep -q "\"/\$app\"" "\$entry" 2>/dev/null; then rm -f "\$entry"; fi
+fi
 P
+    if [ "$3" = lightroom ]; then
+        # puts Thorium in Lightroom's Edit In menu, for the person at the screen
+        cat >> "$tmp/scripts/postinstall" <<P
+[ "\$who" = root ] || launchctl asuser "\$(id -u "\$who")" sudo -H -u "\$who" "$folder/$(basename "$bundle")/$binary" --setup
+P
+        found="Start Lightroom Classic, right-click a photo and choose <b>Edit In, $name</b>."
+    else
+        found="In Capture One, right-click a photo and choose <b>Edit With, $name for Capture One</b>."
+    fi
+    echo "exit 0" >> "$tmp/scripts/postinstall"
     chmod 755 "$tmp/scripts/postinstall"
     scripts=(--scripts "$tmp/scripts")
-    found="In Lightroom Classic, right-click a photo and choose <b>Edit In, $name</b>. In Capture One, right-click a photo and choose <b>Edit With, $name</b>."
 fi
 pkgbuild --root "$tmp/root" ${scripts[@]+"${scripts[@]}"} --component-plist "$tmp/c.plist" --identifier "$id" --version "$version" \
     --install-location "$folder" "$tmp/part.pkg"

@@ -61,4 +61,4 @@ fi
 [ "$what" = rocky ] && what=linux
 packaging/$what/package.sh "$b" "$out"
 [ -z "$premiere" ] || packaging/$what/package.sh "$b" "$out" premiere
-[ "$what" = linux ] || packaging/$what/package.sh "$b" "$out" photo
+[ "$what" = linux ] || for p in lightroom captureone; do packaging/$what/package.sh "$b" "$out" $p; done

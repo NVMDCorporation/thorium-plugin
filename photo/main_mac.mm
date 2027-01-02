@@ -35,7 +35,7 @@ static NSURL* url(const fs::path& p) { return [NSURL fileURLWithFileSystemRepres
 @interface PhotoApp : NSObject <NSApplicationDelegate, NSWindowDelegate, MTKViewDelegate> {
     std::unique_ptr<photo::App> app_;
     Files waiting_;                     // came in before the window, or during a frame or a dialog
-    bool drawing_, asked_, inLightroom_;
+    bool drawing_, asked_, inMenu_;
     NSTimeInterval lively_;             // draw at full speed until then
 }
 @property(strong) NSWindow* window;
@@ -46,8 +46,8 @@ static NSURL* url(const fs::path& p) { return [NSURL fileURLWithFileSystemRepres
 
 @implementation PhotoApp
 
-- (instancetype)initWithFiles:(const Files&)files inLightroom:(bool)in {
-    if ((self = [super init])) { waiting_ = files; inLightroom_ = in; }
+- (instancetype)initWithFiles:(const Files&)files inMenu:(bool)in {
+    if ((self = [super init])) { waiting_ = files; inMenu_ = in; }
     return self;
 }
 
@@ -118,7 +118,8 @@ static NSURL* url(const fs::path& p) { return [NSURL fileURLWithFileSystemRepres
     photo::System s;
     s.memory = support() / PRODUCT_NAME;
     s.resources = NSBundle.mainBundle.resourcePath.fileSystemRepresentation;
-    s.inLightroom = inLightroom_;
+    const photo::Words say = photo::words(inMenu_);
+    s.how = say.how; s.hint = say.hint;
     s.wake = [me] { dispatch_async(dispatch_get_main_queue(), ^{ [me stir]; }); };
     s.open = [me]() -> Files {
         NSOpenPanel* p = [NSOpenPanel openPanel];
@@ -204,8 +205,8 @@ int main(int argc, char** argv) {
     @autoreleasepool {
         const fs::path adobe = support() / "Adobe";
         const std::string first = argc > 1 ? argv[1] : "";
-        if (first == "--remove") { photo::removeFromLightroom(adobe); return 0; }
-        const bool in = photo::addToLightroom(adobe, NSBundle.mainBundle.bundlePath.fileSystemRepresentation);
+        if (first == "--remove") { if (photo::kForLightroom) photo::removeFromLightroom(adobe); return 0; }
+        const bool in = photo::kForLightroom && photo::addToLightroom(adobe, NSBundle.mainBundle.bundlePath.fileSystemRepresentation);
         if (first == "--setup") return 0;               // the installer
         Files files;
         std::error_code e;
@@ -228,7 +229,7 @@ int main(int argc, char** argv) {
         NSApplication* app = NSApplication.sharedApplication;
         [NSUserDefaults.standardUserDefaults registerDefaults:@{@"NSTreatUnknownArgumentsAsOpen": @"NO", @"ApplePressAndHoldEnabled": @NO}];
         app.activationPolicy = NSApplicationActivationPolicyRegular;
-        PhotoApp* it = [[PhotoApp alloc] initWithFiles:files inLightroom:in];
+        PhotoApp* it = [[PhotoApp alloc] initWithFiles:files inMenu:in];
         app.delegate = it;
         [app run];
     }

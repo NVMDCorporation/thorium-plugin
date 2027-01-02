@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the Windows installer (needs makensis). usage: package.sh BUILD_DIR OUT_DIR [premiere|photo]
+# Makes the Windows installer (needs makensis). usage: package.sh BUILD_DIR OUT_DIR [premiere|lightroom|captureone]
 set -euo pipefail
 build=$(cd "$1" && pwd); mkdir -p "$2"; out=$(cd "$2" && pwd)
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -8,8 +8,10 @@ maker=$(sed -n 's/^set(PRODUCT_MAKER "\(.*\)")/\1/p' "$root/CMakeLists.txt")
 version=$(sed -n 's/^project(.* VERSION \([0-9.]*\).*/\1/p' "$root/CMakeLists.txt")
 if [ "${3:-}" = premiere ]; then
     host="Premiere Pro" bundle=$build/premiere/$name binary=$name.aex setup=$name-$version-Premiere-Windows-Setup.exe
-elif [ "${3:-}" = photo ]; then
-    host="Lightroom Classic and Capture One" bundle=$build/photo/$name binary=$name.exe setup=$name-$version-Photo-Windows-Setup.exe
+elif [ "${3:-}" = lightroom ]; then
+    host="Lightroom Classic" bundle=$build/photo/$3/$name binary=$name.exe setup=$name-$version-Lightroom-Windows-Setup.exe
+elif [ "${3:-}" = captureone ]; then
+    host="Capture One" bundle=$build/photo/$3/$name binary=$name.exe setup=$name-$version-CaptureOne-Windows-Setup.exe
 else
     host="DaVinci Resolve" bundle=$build/$name.ofx.bundle binary=Contents/Win64/$name.ofx setup=$name-$version-Windows-Setup.exe
 fi
